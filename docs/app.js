@@ -7,7 +7,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const reais = (n) => `R$ ${Number(n).toLocaleString('pt-BR')}`;
 const CORES = { Miguel: '#d9482f', Bruno: '#2477b3', Carol: '#f4b63f', Douglas: '#6b4aa0', Maressa: '#23805a', Daniel: '#d64c8a', Geovana: '#a5cf3f' };
 const pinta = (n) => `--cor:${CORES[n]};--letra:${['Carol', 'Geovana'].includes(n) ? '#122b2c' : '#fff'}`;
-const cor = (c) => (c.grupo ? `--g:var(--${c.grupo});--gl:${['ceu', 'amarelo', 'laranja', 'rosa'].includes(c.grupo) ? '#122b2c' : '#fff'}` : '');
+const cor = (c) => (c.grupo ? `--g:var(--${c.grupo});--gl:${['ceu', 'amarelo', 'laranja', 'rosa'].includes(c.grupo) ? '#122b2c' : '#fff'}` : c.tipo === 'carta' ? `--g:${c.baralho === 'correio' ? '#6fb4e8' : '#f59ac0'}` : '');
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
 const poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -217,7 +217,7 @@ function montarTabuleiro() {
     const b = document.createElement('button');
     b.className = `casa ${i % 10 ? ['baixo', 'esquerda', 'cima', 'direita'][Math.floor(i / 10)] : 'canto'}`; b.dataset.casa = i;
     b.style.cssText = `grid-area:${lugar(i).join('/')};${cor(c)}`;
-    b.innerHTML = `<span class="arte">${ilustrar(c.nome)}${c.tipo === 'rua' ? '<span class="frente"></span>' : ''}</span><span class="texto"><span class="nome">${esc(c.nome)}</span>${c.preco || c.valor ? `<span class="preco">R$ ${c.preco ?? c.valor}</span>` : ''}</span><span class="dono"></span>`;
+    b.innerHTML = `<span class="arte">${ilustrar(c)}${c.tipo === 'rua' ? '<span class="frente"></span>' : ''}</span><span class="texto"><span class="nome">${esc(c.nome)}</span>${c.preco || c.valor ? `<span class="preco">R$ ${c.preco ?? c.valor}</span>` : ''}</span><span class="dono"></span>`;
     $('#centro').before(b);
   });
   const giro = { 1: '', 2: 'rotateY(90deg)', 3: 'rotateX(90deg)', 4: 'rotateX(-90deg)', 5: 'rotateY(-90deg)', 6: 'rotateY(180deg)' };
@@ -306,7 +306,7 @@ function pintar() {
   if ($('#janela').open && aberta) abrirCasa(Number(aberta));
   if ($('#janela').open && $('#janela').dataset.admin && !$('#conteudo').contains(document.activeElement?.closest('input,select'))) abrirAdmin();
 }
-const pintarObras = (i, n) => { $(`[data-casa="${i}"] .frente`).innerHTML = construcao(n); };
+const pintarObras = (i, n) => { const f = $(`[data-casa="${i}"] .frente`); if (f.dataset.n !== String(n)) { f.innerHTML = construcao(n); f.dataset.n = n; } };
 const boneco = (n) => `<span class="peao" style="${pinta(n)}">${n.slice(0, 2)}</span>`;
 function pintarJogadores() {
   $('#jogadores').innerHTML = (estado?.jogadores ?? []).map((j, i) => {
@@ -316,7 +316,7 @@ function pintarJogadores() {
     return `<div class="pessoa ${vez ? 'vez' : ''} ${j.falido ? 'fora' : ''}" data-pessoa="${j.nome}" style="${pinta(j.nome)}">${boneco(j.nome)}<b>${j.nome}${j.nome === eu ? ' (você)' : ''}${nota ? `<small>${nota}</small>` : ''}</b><span class="saldo">${reais(vista.saldo[j.nome])}</span>${grupos ? `<div class="grupos">${grupos}</div>` : ''}</div>`;
   }).join('');
 }
-const retrato = (c) => `<span class="retrato">${ilustrar(c.nome)}</span>`;
+const retrato = (c) => `<span class="retrato">${ilustrar(c)}</span>`;
 const ondeEstou = (c) => `${retrato(c)}<span>Você está em<br>${esc(c.nome)}</span>`;
 function pintarEu() {
   const j = jog(eu); const c = j && CASAS[j.pos]; const jogando = estado && estado.status !== 'preparada';
@@ -421,7 +421,7 @@ function abrirCasa(i) {
   const dono = !c.preco ? TEXTO[c.tipo] : !p ? `À venda por ${reais(c.preco)}.` : `De ${p.dono}${p.hipotecada ? ', hipotecada: não cobra aluguel' : c.tipo === 'servico' ? '' : `. Aluguel agora: ${reais(calcularAluguel(estado, i, 0))}`}.`;
   const obras = p?.casas ? `<div class="obras" aria-label="${p.casas === 5 ? '1 hotel' : `${p.casas} casas`}">${construcao(p.casas)}</div>` : '';
   const vale = (n) => (p && c.tipo === 'rua' && !p.hipotecada && n === p.casas ? ' class="atual"' : '');
-  abrir(`<div class="${c.preco ? 'titulo' : ''}" style="${cor(c)}"><div class="placa">${c.preco ? '<small>Título de posse</small>' : ''}<h2>${esc(c.nome)}</h2></div><div class="retrato">${ilustrar(c.nome)}${obras}</div><p>${dono}</p><table>${linhas.map(([a, v], n) => `<tr${vale(n)}><td>${a}</td><td>${v}</td></tr>`).join('')}</table></div><div class="botoes">${botoes}</div>`, { casa: i });
+  abrir(`<div class="${c.preco ? 'titulo' : ''}" style="${cor(c)}"><div class="placa">${c.preco ? '<small>Título de posse</small>' : ''}<h2>${esc(c.nome)}</h2></div><div class="retrato">${ilustrar(c)}${obras}</div><p>${dono}</p><table>${linhas.map(([a, v], n) => `<tr${vale(n)}><td>${a}</td><td>${v}</td></tr>`).join('')}</table></div><div class="botoes">${botoes}</div>`, { casa: i });
 }
 function abrirTroca(para) {
   const outros = estado.jogadores.filter((j) => !j.falido && j.nome !== eu); para ??= outros[0].nome;

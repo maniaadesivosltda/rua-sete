@@ -20,17 +20,17 @@ const rua = (nome, grupo, preco, base) => ({
 });
 const transporte = (nome) => ({ tipo: 'transporte', nome, preco: 200 });
 const servico = (nome) => ({ tipo: 'servico', nome, preco: 150 });
-const carta = (baralho) => ({ tipo: 'carta', nome: baralho === 'correio' ? 'Correio' : 'Fofoca', baralho });
+const carta = (baralho, icone) => ({ tipo: 'carta', nome: baralho === 'correio' ? 'Correio' : 'Fofoca', baralho, icone });
 
 export const CASAS = [
   { tipo: 'largada', nome: 'Largada' },
   rua('Beco do Varal', 'telha', 60, 4),
-  carta('fofoca'),
+  carta('fofoca', 'speech-balloon'),
   rua('Beco da Goiaba', 'telha', 70, 5),
   { tipo: 'imposto', nome: 'Taxa do Lixo', valor: 180 },
   transporte('Bonde'),
   rua('Rua da Gangorra', 'ceu', 100, 7),
-  carta('correio'),
+  carta('correio', 'envelope'),
   rua('Rua do Pipoqueiro', 'ceu', 100, 7),
   rua('Rua do Sabiá', 'ceu', 120, 9),
   { tipo: 'detencao', nome: 'Detenção' },
@@ -40,12 +40,12 @@ export const CASAS = [
   rua('Ladeira da Lua', 'rosa', 160, 13),
   transporte('Balsa'),
   rua('Travessa do Caju', 'laranja', 180, 15),
-  carta('fofoca'),
+  carta('fofoca', 'megaphone'),
   rua('Travessa do Forró', 'laranja', 180, 15),
   rua('Travessa da Rede', 'laranja', 200, 17),
   { tipo: 'descanso', nome: 'Praça do Descanso' },
   rua('Largo do Coreto', 'vermelho', 220, 19),
-  carta('correio'),
+  carta('correio', 'package'),
   rua('Largo do Cordel', 'vermelho', 220, 19),
   rua('Largo da Feira', 'vermelho', 240, 21),
   transporte('Jardineira'),
@@ -56,10 +56,10 @@ export const CASAS = [
   { tipo: 'va-detencao', nome: 'Vá para a Detenção' },
   rua('Casa do Ladico', 'verde', 300, 27),
   rua('Leobela', 'verde', 300, 27),
-  carta('fofoca'),
+  carta('fofoca', 'newspaper'),
   rua('Geraldinho', 'verde', 320, 29),
   transporte('Teleférico'),
-  carta('correio'),
+  carta('correio', 'postbox'),
   rua('Outback', 'roxo', 350, 35),
   { tipo: 'imposto', nome: 'Taxa do Prédio', valor: 100 },
   rua('Iatu Power Shopping', 'roxo', 400, 45),
