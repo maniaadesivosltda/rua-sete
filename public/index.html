@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#174a4a">
+<meta name="theme-color" content="#1c2350">
 <title>Rua Sete</title>
 <link rel="icon" href="/icone.svg">
 <link rel="stylesheet" href="/estilo.css">
@@ -11,31 +11,52 @@
 <body>
 <section id="entrada" hidden>
   <h1 class="marca">Rua Sete</h1>
-  <p>Toque no seu nome para entrar. Ele fica preso a este aparelho.</p>
+  <p>Toque no seu nome para entrar.</p>
   <div id="nomes"></div>
 </section>
 
 <div id="jogo" hidden>
   <header>
     <strong class="marca">Rua Sete</strong>
+    <div id="zoom" role="group" aria-label="Zoom do tabuleiro">
+      <button data-zoom="menos" aria-label="Diminuir zoom">−</button>
+      <button data-zoom="ajustar" aria-label="Ver o tabuleiro inteiro"><span id="quanto">100%</span></button>
+      <button data-zoom="mais" aria-label="Aumentar zoom">+</button>
+      <button data-zoom="seguir" aria-pressed="false">Seguir peão</button>
+      <button data-zoom="cheia">Tela cheia</button>
+    </div>
     <span id="rede" role="status"></span>
+    <button id="ver-modo" class="leve"></button>
     <button id="ver-extrato" class="leve">Extrato</button>
     <button id="ver-admin" class="leve" hidden>Administrar</button>
   </header>
   <main>
-    <section id="jogadores" aria-label="Jogadores"></section>
-    <section id="tabuleiro" aria-label="Tabuleiro">
-      <div id="centro">
-        <div id="dados" aria-hidden="true"></div>
-        <p id="situacao" aria-live="polite"></p>
+    <section id="mesa" aria-label="Tabuleiro">
+      <div id="camera">
+        <div id="tabuleiro">
+          <div id="centro">
+            <div id="cena" aria-hidden="true"></div>
+            <strong class="marca" aria-hidden="true">Rua Sete</strong>
+            <p id="situacao" class="fala" aria-live="polite"></p>
+            <div id="dados" aria-hidden="true"></div>
+          </div>
+          <div id="peoes" aria-hidden="true"></div>
+          <div id="palco"></div>
+        </div>
       </div>
-      <div id="peoes" aria-hidden="true"></div>
-      <div id="palco"></div>
     </section>
+    <section id="eu" aria-label="Você"></section>
     <section id="acoes" aria-label="Sua jogada"></section>
+    <section id="jogadores" aria-label="Jogadores"></section>
     <section id="posses" aria-label="Suas propriedades"></section>
   </main>
+  <nav id="abas" aria-label="Controle">
+    <button data-aba="jogar">Jogar</button>
+    <button data-aba="posses">Minhas casas</button>
+    <button data-aba="jogadores">Jogadores</button>
+  </nav>
 </div>
+<div id="palco-controle"></div>
 <dialog id="janela"><button class="fechar" aria-label="Fechar">×</button><div id="conteudo"></div></dialog>
 <div id="aviso" role="alert"></div>
 <div id="voo" aria-hidden="true"></div>

@@ -65,6 +65,12 @@ O jogo abre em <http://localhost:3000>. A partida fica em `dados/jogo.db`, fora 
 
 Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.db`).
 
+## Mesa e controle
+
+- **Miguel** vê a mesa, feita para uma tela grande. Zoom pelos botões, pela rodinha, por pinça ou pelas teclas `+`, `-` e `0`. Arraste para mover. **Seguir peão** acompanha a jogada.
+- **Os outros** usam o celular como controle: saldo, jogada da vez, suas casas e jogadores.
+- O botão **Ver tabuleiro** ou **Usar como controle** troca o modo em qualquer aparelho.
+
 ## Regras da casa
 
 - Cada um começa com R$ 1.500 e ganha R$ 200 ao passar pela Largada.

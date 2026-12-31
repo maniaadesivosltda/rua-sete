@@ -7,7 +7,23 @@ const reais = (n) => `R$ ${Number(n).toLocaleString('pt-BR')}`;
 const CORES = { Miguel: '#d9482f', Bruno: '#2477b3', Carol: '#f4b63f', Douglas: '#6b4aa0', Maressa: '#23805a', Daniel: '#d64c8a', Geovana: '#a5cf3f' };
 const pinta = (n) => `--cor:${CORES[n]};--letra:${['Carol', 'Geovana'].includes(n) ? '#122b2c' : '#fff'}`;
 const cor = (c) => (c.grupo ? `--g:var(--${c.grupo});--gl:${['ceu', 'amarelo', 'laranja', 'rosa'].includes(c.grupo) ? '#122b2c' : '#fff'}` : '');
-const SIMBOLOS = { transporte: '⇄', servico: '⚙', carta: '✉', imposto: '%', largada: '➜', detencao: '▦', descanso: '☀', 'va-detencao': '⚠' };
+const CORPO = {
+  Bonde: '<path d="M5 8h14v9H5zM12 8V4M8 4h8M5 12h14M12 8v4"/><circle cx="8.5" cy="19" r="1.5"/><circle cx="15.500" cy="19" r="1.5"/>',
+  Balsa: '<path d="M3 14h18l-3 5H6zM7 14V9h8l2 5M10 9V5h3v4"/>',
+  Jardineira: '<path d="M4 7h14l2 5v5H4zM4 12h16M9 7v5M14 7v5"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',
+  Teleférico: '<path d="M2 7l20-4M12 5v5M6 10h12v9H6zM6 14h12M12 10v4"/>',
+  'Usina de Luz': '<path d="M13 2L5 13h6l-1 9 9-12h-7z"/>',
+  "Caixa-d'Água": '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
+  Correio: '<path d="M3 6h18v13H3zM3 7l9 7 9-7"/>',
+  Fofoca: '<path d="M3 4h13v9H9l-4 3v-3H3zM18 9h3v8h-2v3l-4-3h-4v-2"/>',
+  'Taxa do Lixo': '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/>',
+  'Rateio do Condomínio': '<path d="M5 21V4h9v17M14 10h5v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',
+  Largada: '<path d="M6 21V3M6 4h13l-3 4 3 4H6"/>',
+  Detenção: '<path d="M4 4h16v16H4zM8 4v16M12 4v16M16 4v16"/>',
+  'Praça do Descanso': '<path d="M12 21v-8M12 13a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM4 21h16"/>',
+  'Vá para a Detenção': '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v6M12 16.500v.5"/>',
+};
+const icone = (nome) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CORPO[nome]}</svg>`;
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
 const poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
@@ -15,6 +31,17 @@ const poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 let eu = null, estado = null, info = { ocupados: [], online: [] }, fonte = null, ultimoSinal = 0, diferenca = 0;
 let enviando = false, animando = false, vista = { pos: {}, saldo: {} };
 const fila = [];
+const PONTOS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const bolinhas = (n) => PONTOS[n].map((p) => `<i style="grid-area:${Math.ceil(p / 3)}/${(p - 1) % 3 + 1}"></i>`).join('');
+// Miguel vê a mesa; os outros usam o aparelho como controle. Cada um pode trocar.
+const modo = () => document.body.dataset.modo;
+function trocarModo(m) {
+  document.body.dataset.modo = m; localStorage.setItem('modo', m);
+  $('#ver-modo').textContent = m === 'mesa' ? 'Usar como controle' : 'Ver tabuleiro';
+  if (m === 'mesa') enquadrar(); pintar();
+}
+const abrirAba = (a) => { document.body.dataset.aba = a; document.querySelectorAll('[data-aba]').forEach((x) => { if (x !== document.body) x.setAttribute('aria-current', x.dataset.aba === a); }); };
+const dizer = (texto) => { $('#situacao').textContent = texto; const f = $('.visor .frase'); if (f) f.textContent = texto; };
 const jog = (n) => estado?.jogadores.find((j) => j.nome === n);
 const minhaVez = () => estado?.status === 'ativa' && estado.jogadores[estado.vez].nome === eu;
 
@@ -78,13 +105,14 @@ async function entrada(msg) {
 async function verNomes() {
   let r; try { r = await pedir('/api/entrada'); } catch { return avisar('Sem conexão com o servidor.'); }
   if (r.eu) return abrirJogo(r.eu);
-  const html = NOMES.map((n) => { const o = r.ocupados.includes(n); return `<button class="fachada" style="${pinta(n)}" data-entrar="${n}" ${o ? 'disabled' : ''}><span>${n}</span><small>${o ? 'Ocupado' : ''}</small><i></i></button>`; }).join('');
+  const html = NOMES.map((n) => { const o = r.ocupados.includes(n); return `<button class="fachada" style="${pinta(n)}" data-entrar="${n}" ${o ? 'disabled' : ''}><span>${n}</span><small>${o ? 'Ocupado' : ''}</small><u></u><i></i></button>`; }).join('');
   if ($('#nomes').dataset.html !== html) { $('#nomes').innerHTML = html; $('#nomes').dataset.html = html; }
 }
 function abrirJogo(nome) {
   clearInterval(relogioEntrada);
   eu = nome; $('#entrada').hidden = true; $('#jogo').hidden = false; $('#ver-admin').hidden = nome !== ADMIN;
-  ultimoSinal = Date.now(); conectar();
+  ultimoSinal = Date.now(); abrirAba('jogar');
+  trocarModo(localStorage.getItem('modo') ?? (nome === ADMIN ? 'mesa' : 'controle')); conectar();
 }
 
 /* ---------- estado e fila de animações ---------- */
@@ -103,7 +131,9 @@ async function andarFila() {
       pintarAcoes();
       for (const ev of p.eventos) { try { await animar(ev); } catch (erro) { console.error(erro); } }
     }
-    estado = p.estado;
+    const eraMinha = minhaVez(); estado = p.estado;
+    if (minhaVez() && !eraMinha) { abrirAba('jogar'); if (modo() === 'controle') navigator.vibrate?.(120); }
+    if (estado?.dividas.some((d) => d.de === eu) || estado?.leilao) abrirAba('jogar');
     vista = { pos: {}, saldo: {} };
     for (const j of estado?.jogadores ?? []) { vista.pos[j.nome] = j.pos; vista.saldo[j.nome] = j.saldo; }
     pintar();
@@ -119,17 +149,89 @@ const ponto = (i) => { const [l, c] = lugar(i); return [medida(c), medida(l)]; }
 function montarTabuleiro() {
   CASAS.forEach((c, i) => {
     const b = document.createElement('button');
-    b.className = `casa${i % 10 ? '' : ' canto'}`; b.dataset.casa = i;
+    b.className = `casa ${i % 10 ? ['baixo', 'esquerda', 'cima', 'direita'][Math.floor(i / 10)] : 'canto'}`; b.dataset.casa = i;
     b.style.cssText = `grid-area:${lugar(i).join('/')};${cor(c)}`;
-    b.innerHTML = `${c.tipo === 'rua' ? '<div class="frente"></div>' : `<span class="simbolo">${SIMBOLOS[c.tipo]}</span>`}<span class="nome">${esc(c.nome)}</span>${c.preco || c.valor ? `<span class="preco">${c.preco ?? c.valor}</span>` : ''}<span class="dono"></span>`;
+    b.innerHTML = `${c.tipo === 'rua' ? '<span class="frente"></span>' : ''}<span class="texto">${c.tipo === 'rua' ? '' : icone(c.nome)}<span class="nome">${esc(c.nome)}</span>${c.preco || c.valor ? `<span class="preco">R$ ${c.preco ?? c.valor}</span>` : ''}</span><span class="dono"></span>`;
     $('#centro').before(b);
   });
-  const pontos = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
   const giro = { 1: '', 2: 'rotateY(90deg)', 3: 'rotateX(90deg)', 4: 'rotateX(-90deg)', 5: 'rotateY(-90deg)', 6: 'rotateY(180deg)' };
-  const face = (n) => `<span style="transform:${giro[n]} translateZ(calc(var(--l) / 2))">${pontos[n].map((p) => `<i style="grid-area:${Math.ceil(p / 3)}/${(p - 1) % 3 + 1}"></i>`).join('')}</span>`;
+  const face = (n) => `<span style="transform:${giro[n]} translateZ(calc(var(--l) / 2))">${bolinhas(n)}</span>`;
   $('#dados').innerHTML = `<div class="dado">${[1, 2, 3, 4, 5, 6].map(face).join('')}</div>`.repeat(2);
   porDados([3, 4]);
+  $('#cena').innerHTML = cena();
 }
+// Fim de tarde na Rua Sete, desenhado à mão em SVG.
+function cena() {
+  const casas = [[14, 86, 150, 'telha'], [100, 74, 200, 'ceu'], [174, 92, 164, 'rosa'], [266, 78, 226, 'laranja'], [344, 96, 176, 'vermelho'], [440, 76, 214, 'amarelo'], [516, 90, 158, 'verde'], [606, 80, 204, 'roxo']];
+  const chao = 560;
+  const predio = ([x, w, h, g], n) => {
+    const y = chao - h; const m = x + w / 2;
+    const topo = [`M${x} ${y}h${w * 0.2}v-14h${w * 0.2}v-14h${w * 0.2}v14h${w * 0.2}v14h${w * 0.2}`, `M${x} ${y}L${m} ${y - 34}L${x + w} ${y}`, `M${x} ${y}q${w / 2} -56 ${w} 0`][n % 3];
+    let j = ''; for (let l = y + 20; l < chao - 82; l += 44) for (const k of [0.2, 0.6]) j += `<path d="M${x + w * k} ${l + 26}v-16a${w * 0.1} ${w * 0.1} 0 0 1 ${w * 0.2} 0v16z" fill="${(l + n + k * 10) % 3 < 2 ? '#ffe9a3' : '#1a1f4299'}"/>`;
+    return `<g fill="var(--${g})"><path d="${topo}V${chao}H${x}z"/><path d="M${x} ${y + 4}h${w}v7h-${w}z" fill="#fff" opacity=".75"/>${j}<path d="M${m - 13} ${chao}v-38a13 13 0 0 1 26 0v38z" fill="#1a1f42"/></g>`;
+  };
+  return `<svg viewBox="0 0 700 700" preserveAspectRatio="none"><defs><linearGradient id="tarde" x2="0" y2="1"><stop stop-color="#1c2350"/><stop offset=".4" stop-color="#7a4590"/><stop offset=".68" stop-color="#ee7a76"/><stop offset=".85" stop-color="#ffc06a"/></linearGradient></defs><path fill="url(#tarde)" d="M0 0h700v700H0z"/><circle cx="520" cy="330" r="62" fill="#ffe08a"/><path d="M0 470q120-110 260-40t240-30 200 30v130H0z" fill="#5a3a7e"/>${casas.map(predio).join('')}<path d="M0 560h700v18H0z" fill="#b9bcd2"/><path d="M0 578h700v122H0z" fill="#363a5e"/><path d="M0 640h700" stroke="#ffc53d" stroke-width="5" stroke-dasharray="42 30"/></svg>`;
+}
+
+/* ---------- câmera ---------- */
+let cam = { z: 1, x: 0, y: 0 }; let seguir = localStorage.getItem('seguir') === '1';
+function enquadrar({ z, x, y } = { z: 1, x: 0, y: 0 }, suave = true) {
+  const m = $('#mesa'); const lado = $('#tabuleiro').offsetWidth;
+  z = Math.min(4, Math.max(0.5, z));
+  const lim = (total) => Math.max(0, (lado * z - total) / 2 + (z > 1 ? 40 : 0));
+  const [lx, ly] = [lim(m.clientWidth), lim(m.clientHeight)];
+  cam = { z, x: Math.min(lx, Math.max(-lx, x)), y: Math.min(ly, Math.max(-ly, y)) };
+  $('#camera').classList.toggle('suave', suave); m.classList.toggle('perto', z >= 1.7);
+  $('#camera').style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})`;
+  $('#quanto').textContent = `${Math.round(cam.z * 100)}%`;
+}
+// Mantém parado o ponto da mesa que está debaixo do cursor ou dos dedos.
+function aproximar(fator, px = 0, py = 0, suave = true) {
+  const z = Math.min(4, Math.max(0.5, cam.z * fator)); const k = z / cam.z;
+  enquadrar({ z, x: px - (px - cam.x) * k, y: py - (py - cam.y) * k }, suave);
+}
+function focar(i) {
+  const [x, y] = ponto(i); const lado = $('#tabuleiro').offsetWidth; const z = Math.max(1.8, cam.z);
+  enquadrar({ z, x: -(x / 100 - 0.5) * lado * z, y: -(y / 100 - 0.5) * lado * z });
+}
+function ligarCamera() {
+  const m = $('#mesa'); const dedos = new Map(); let arrastou = false; let inicio = null;
+  const relativo = (e) => { const r = m.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; };
+  m.addEventListener('wheel', (e) => { e.preventDefault(); aproximar(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0022), ...relativo(e), false); }, { passive: false });
+  m.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#zoom, .cartao')) return;
+    if (!dedos.size) { arrastou = false; inicio = relativo(e); }
+    dedos.set(e.pointerId, relativo(e));
+  });
+  addEventListener('pointermove', (e) => {
+    if (!dedos.has(e.pointerId)) return;
+    const antes = [...dedos.values()]; const agora = relativo(e);
+    if (!arrastou && dedos.size === 1 && Math.hypot(agora[0] - inicio[0], agora[1] - inicio[1]) < 7) return;
+    arrastou = true; m.classList.add('arrastando');
+    const [ax, ay] = dedos.get(e.pointerId); dedos.set(e.pointerId, agora);
+    if (dedos.size === 1) return enquadrar({ z: cam.z, x: cam.x + agora[0] - ax, y: cam.y + agora[1] - ay }, false);
+    const dist = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]); const meioDe = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const depois = [...dedos.values()]; const [mx, my] = meioDe(depois); const [nx, ny] = meioDe(antes);
+    cam.x += mx - nx; cam.y += my - ny; aproximar(dist(depois) / Math.max(1, dist(antes)), mx, my, false);
+  });
+  const soltar = (e) => { dedos.delete(e.pointerId); if (!dedos.size) m.classList.remove('arrastando'); };
+  addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+  // Depois de arrastar, soltar em cima de uma casa não deve abri-la.
+  m.addEventListener('click', (e) => { if (arrastou && !e.target.closest('#zoom')) { e.stopPropagation(); e.preventDefault(); } arrastou = false; }, true);
+  const botaoSeguir = $('[data-zoom=seguir]'); botaoSeguir.setAttribute('aria-pressed', seguir);
+  $('#zoom').addEventListener('click', (e) => {
+    const q = e.target.closest('button')?.dataset.zoom;
+    if (q === 'mais') aproximar(1.3); if (q === 'menos') aproximar(1 / 1.3); if (q === 'ajustar') enquadrar();
+    if (q === 'seguir') { seguir = !seguir; localStorage.setItem('seguir', seguir ? '1' : '0'); botaoSeguir.setAttribute('aria-pressed', seguir); if (!seguir) enquadrar(); else if (estado) focar(estado.jogadores[estado.vez].pos); }
+    if (q === 'cheia') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => avisar('Este navegador não deixou abrir em tela cheia.')); }
+  });
+  document.addEventListener('fullscreenchange', () => { $('[data-zoom=cheia]').textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; });
+  addEventListener('keydown', (e) => {
+    if (modo() !== 'mesa' || $('#janela').open || e.ctrlKey || e.metaKey || e.target.closest('input, select')) return;
+    if (e.key === '+' || e.key === '=') aproximar(1.3); if (e.key === '-') aproximar(1 / 1.3); if (e.key === '0') enquadrar();
+  });
+}
+
 const VIRAR = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
 const pose = (n, voltas = 0) => `rotateX(${VIRAR[n][0] - 14 + voltas * 360}deg) rotateY(${VIRAR[n][1] + voltas * 360}deg)`;
 const porDados = (d) => document.querySelectorAll('.dado').forEach((el, i) => { el.style.transform = pose(d[i]); });
@@ -143,24 +245,33 @@ function pintar() {
     el.setAttribute('aria-label', `${c.nome}${c.preco ? `, ${reais(c.preco)}` : ''}${p ? `, de ${p.dono}` : ''}${p?.hipotecada ? ', hipotecada' : ''}${p?.casas ? `, ${p.casas === 5 ? 'hotel' : `${p.casas} casas`}` : ''}`);
   });
   if (estado) porDados(estado.dados);
-  pintarJogadores(); pintarPeoes(); pintarPosses(); pintarAcoes();
+  document.querySelectorAll('.casa.aqui').forEach((x) => x.classList.remove('aqui'));
+  if (estado?.status === 'ativa') $(`[data-casa="${estado.jogadores[estado.vez].pos}"]`).classList.add('aqui');
+  pintarJogadores(); pintarEu(); pintarPeoes(); pintarPosses(); pintarAcoes();
   const aberta = $('#janela').dataset.casa;
   if ($('#janela').open && aberta) abrirCasa(Number(aberta));
   if ($('#janela').open && $('#janela').dataset.admin && !$('#conteudo').contains(document.activeElement?.closest('input,select'))) abrirAdmin();
 }
-const pintarObras = (i, n) => { $(`[data-casa="${i}"] .frente`).innerHTML = n === 5 ? '<i class="hotel"></i>' : '<i></i>'.repeat(n); };
+const CASINHA = '<svg viewBox="0 0 20 20"><path d="M10 1l9 8h-2v10H3V9H1z" fill="#fff" stroke="#1a1f42" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const HOTEL = '<svg viewBox="0 0 28 20"><path d="M2 19V6h6V2h12v4h6v13z" fill="#ffc53d" stroke="#1a1f42" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 19v-6h6v6" fill="#1a1f42"/></svg>';
+const pintarObras = (i, n) => { $(`[data-casa="${i}"] .frente`).innerHTML = n === 5 ? HOTEL : CASINHA.repeat(n); };
+const boneco = (n) => `<span class="peao" style="${pinta(n)}">${n.slice(0, 2)}</span>`;
 function pintarJogadores() {
   $('#jogadores').innerHTML = (estado?.jogadores ?? []).map((j, i) => {
     const vez = estado.status !== 'encerrada' && i === estado.vez;
-    const nota = j.falido ? 'Faliu' : j.preso ? 'Na Detenção' : !info.online.includes(j.nome) ? 'Sem conexão' : vez ? 'Jogando' : '';
-    return `<div class="pessoa ${vez ? 'vez' : ''} ${j.falido ? 'fora' : ''}" data-pessoa="${j.nome}" style="${pinta(j.nome)}"><b>${j.nome}${j.nome === eu ? ' (você)' : ''}</b><span class="saldo">${reais(vista.saldo[j.nome])}</span><small>${nota}</small></div>`;
+    const nota = j.falido ? 'Faliu' : j.preso ? 'Na Detenção' : !info.online.includes(j.nome) ? 'Sem conexão' : vez ? 'Jogando agora' : '';
+    const grupos = Object.keys(estado.props).filter((k) => estado.props[k].dono === j.nome).map((k) => `<i style="${cor(CASAS[k])}"></i>`).join('');
+    return `<div class="pessoa ${vez ? 'vez' : ''} ${j.falido ? 'fora' : ''}" data-pessoa="${j.nome}" style="${pinta(j.nome)}">${boneco(j.nome)}<b>${j.nome}${j.nome === eu ? ' (você)' : ''}${nota ? `<small>${nota}</small>` : ''}</b><span class="saldo">${reais(vista.saldo[j.nome])}</span>${grupos ? `<div class="grupos">${grupos}</div>` : ''}</div>`;
   }).join('');
-  const f = $('.pessoa.vez'); const l = $('#jogadores');
-  if (f && l.dataset.vez !== f.dataset.pessoa) { l.dataset.vez = f.dataset.pessoa; l.scrollLeft = f.offsetLeft - l.offsetLeft - l.clientWidth / 2 + f.offsetWidth / 2; }
+}
+function pintarEu() {
+  const j = jog(eu); const c = j && CASAS[j.pos]; const jogando = estado && estado.status !== 'preparada';
+  $('#eu').className = minhaVez() ? 'minha-vez' : '';
+  $('#eu').innerHTML = `<div class="topo" style="${pinta(eu)}">${boneco(eu)}<b>${eu}</b>${j ? `<span class="saldo">${reais(vista.saldo[eu])}</span>` : ''}</div><div class="visor"><p class="frase"></p>${jogando ? `<div class="pares">${estado.dados.map((n) => `<span>${bolinhas(n)}</span>`).join('')}</div>` : ''}${jogando && j && !j.falido ? `<p class="onde" style="${cor(c)}">Você está em ${esc(c.nome)}</p>` : ''}</div>`;
 }
 function pintarPeoes() {
   const casa = {};
-  $('#peoes').innerHTML = (estado?.jogadores ?? []).filter((j) => !j.falido).map((j) => `<div class="peao" data-peao="${j.nome}" style="${pinta(j.nome)}">${j.nome.slice(0, 2)}</div>`).join('');
+  $('#peoes').innerHTML = (estado?.jogadores ?? []).filter((j) => !j.falido).map((j) => `<div class="peao ${j.nome === estado.jogadores[estado.vez].nome ? 'vez' : ''}" data-peao="${j.nome}" style="${pinta(j.nome)}">${j.nome.slice(0, 2)}</div>`).join('');
   document.querySelectorAll('.peao').forEach((el) => {
     const i = vista.pos[el.dataset.peao]; const k = casa[i] = (casa[i] ?? -1) + 1;
     el.style.transform = emPonto(i, k);
@@ -168,22 +279,22 @@ function pintarPeoes() {
 }
 // Posição em pixels, para mover só com transform.
 function emPonto(i, k = 0, sobe = 0) {
-  const w = $('#tabuleiro').clientWidth; const t = Math.max(17, w * 0.041); const [x, y] = ponto(i);
+  const w = $('#tabuleiro').clientWidth; const t = Math.max(17, w * 0.046); const [x, y] = ponto(i);
   const dx = ((k % 3) - 1) * t * 0.55 * (k ? 1 : 0); const dy = Math.floor(k / 3) * t * 0.6 - (k ? t * 0.15 : 0);
   return `translate(${x / 100 * w - t / 2 + dx}px, ${y / 100 * w - t / 2 + dy - sobe * t}px)`;
 }
-addEventListener('resize', () => { if (!animando && estado) pintarPeoes(); });
+addEventListener('resize', () => { enquadrar(cam, false); if (!animando && estado) pintarPeoes(); });
 
 function pintarPosses() {
   const minhas = Object.keys(estado?.props ?? {}).filter((i) => estado.props[i].dono === eu);
-  $('#posses').innerHTML = !jog(eu) ? '' : `<h2>Suas propriedades</h2><div class="lista">${minhas.map((i) => `<button class="ficha ${estado.props[i].hipotecada ? 'hipotecada' : ''}" style="${cor(CASAS[i])}" data-casa-ver="${i}">${esc(CASAS[i].nome)}</button>`).join('') || 'Nenhuma ainda.'}</div>`;
+  $('#posses').innerHTML = !jog(eu) ? '' : `<h2>Suas propriedades</h2><div class="lista">${minhas.map((i) => `<button class="ficha ${estado.props[i].hipotecada ? 'hipotecada' : ''}" style="${cor(CASAS[i])}" data-casa-ver="${i}">${esc(CASAS[i].nome)}<small>${estado.props[i].hipotecada ? 'Hipotecada' : CASAS[i].tipo === 'servico' ? 'Aluguel pelos dados' : `Aluguel ${reais(calcularAluguel(estado, i, 0))}`}</small></button>`).join('') || 'Nenhuma ainda. Caia em uma casa à venda para comprar.'}</div>`;
 }
 
 const b = (acao, texto, { classe = '', desliga = false } = {}) => `<button data-jogar='${esc(JSON.stringify(acao))}' class="${classe}" ${desliga || enviando || animando ? 'disabled' : ''}>${texto}</button>`;
 function pintarAcoes() {
   const caixa = $('#acoes'); const antes = $('#lance'); const guardado = antes?.value; const foco = antes && document.activeElement === antes;
   const [frase, html] = situacao();
-  if (!animando) $('#situacao').textContent = frase;
+  if (!animando) dizer(frase);
   caixa.innerHTML = html; caixa.hidden = !html;
   const lance = $('#lance');
   if (lance && guardado && Number(guardado) > estado.leilao.lance) lance.value = guardado;
@@ -194,9 +305,9 @@ function resumoTroca(l) {
   return [l.dinheiro && reais(l.dinheiro), ...l.props.map((i) => esc(CASAS[i].nome)), l.cartas && `${l.cartas} carta(s) de saída`].filter(Boolean).join(', ') || 'nada';
 }
 function situacao() {
-  if (!estado) return [eu === ADMIN ? 'Crie a partida para começar.' : 'Esperando Miguel criar a partida.', eu === ADMIN ? '<button data-abrir="admin">Criar partida</button>' : ''];
+  if (!estado) return [eu === ADMIN ? 'Crie a partida para começar.' : 'Esperando Miguel criar a partida.', eu === ADMIN ? '<button class="principal" data-abrir="admin">Criar partida</button>' : ''];
   const e = estado; const j = jog(eu); const atual = e.jogadores[e.vez].nome;
-  if (e.status === 'preparada') return ['A mesa está pronta.', eu === ADMIN ? '<button data-abrir="iniciar">Iniciar partida</button>' : '<p>Esperando Miguel iniciar.</p>'];
+  if (e.status === 'preparada') return ['A mesa está pronta.', eu === ADMIN ? '<button class="principal" data-abrir="iniciar">Iniciar partida</button>' : '<p>Esperando Miguel iniciar.</p>'];
   if (e.status === 'pausada') return ['Partida pausada.', eu === ADMIN ? '<button data-abrir="retomar">Retomar</button>' : ''];
   if (e.status === 'encerrada') return [e.vencedor ? `${e.vencedor} venceu a Rua Sete!` : 'Partida encerrada.', `<button data-abrir="ranking">Ver resultado</button>${eu === ADMIN ? '<button data-abrir="admin">Nova partida</button>' : ''}`];
   const jogo = j && !j.falido;
@@ -212,16 +323,16 @@ function situacao() {
     : `<div class="proposta"><p>Proposta enviada para ${t.para}.</p>${b({ tipo: 'responderTroca', troca: t.id, aceitar: false }, 'Cancelar', { classe: 'leve' })}</div>`).join('');
   const trocar = jogo ? `<button class="leve" data-abrir="troca" ${animando ? 'disabled' : ''}>Propor troca</button>` : '';
   const d = e.dividas.find((x) => x.de === eu);
-  if (d) return [`Você deve ${reais(d.valor)}.`, `${trocas}<p>${esc(d.motivo)}. ${j.saldo < d.valor ? `Faltam ${reais(d.valor - j.saldo)}. Hipoteque, venda obras ou troque.` : ''}</p>${b({ tipo: 'pagar' }, `Pagar ${reais(d.valor)}`, { desliga: j.saldo < d.valor })}${trocar}<button class="perigo" data-abrir="falir" ${animando ? 'disabled' : ''}>Declarar falência</button>`];
+  if (d) return [`Você deve ${reais(d.valor)}.`, `${trocas}<p>${esc(d.motivo)}. ${j.saldo < d.valor ? `Faltam ${reais(d.valor - j.saldo)}. Hipoteque, venda obras ou troque.` : ''}</p>${b({ tipo: 'pagar' }, `Pagar ${reais(d.valor)}`, { classe: 'principal', desliga: j.saldo < d.valor })}${trocar}<button class="perigo" data-abrir="falir" ${animando ? 'disabled' : ''}>Declarar falência</button>`];
   if (e.dividas.length) return [`${e.dividas[0].de} precisa pagar uma dívida.`, trocas + trocar];
   if (!minhaVez()) return [`Vez de ${atual}`, trocas + trocar];
   const casa = CASAS[j.pos];
-  if (e.fase === 'comprar') return [`${casa.nome} está à venda.`, `${trocas}${b({ tipo: 'comprar' }, `Comprar por ${reais(casa.preco)}`, { desliga: j.saldo < casa.preco })}${b({ tipo: 'leiloar' }, 'Mandar a leilão', { classe: 'leve' })}${trocar}`];
+  if (e.fase === 'comprar') return [`${casa.nome} está à venda.`, `${trocas}${b({ tipo: 'comprar' }, `Comprar por ${reais(casa.preco)}`, { classe: 'principal', desliga: j.saldo < casa.preco })}${b({ tipo: 'leiloar' }, 'Mandar a leilão', { classe: 'leve' })}${trocar}`];
   if (e.fase === 'rolar') {
     const preso = j.preso ? `${b({ tipo: 'fianca' }, 'Pagar fiança de R$ 50', { classe: 'leve', desliga: j.saldo < 50 })}${j.cartas.length ? b({ tipo: 'usarCarta' }, 'Usar carta de saída', { classe: 'leve' }) : ''}` : '';
-    return [j.preso ? `Tentativa ${j.preso} de 3 para sair com dupla.` : e.duplas ? 'Deu dupla! Jogue de novo.' : 'É a sua vez!', `${trocas}${b({ tipo: 'rolar' }, 'Rolar os dados')}${preso}${trocar}`];
+    return [j.preso ? `Tentativa ${j.preso} de 3 para sair com dupla.` : e.duplas ? 'Deu dupla! Jogue de novo.' : 'É a sua vez!', `${trocas}${b({ tipo: 'rolar' }, 'Rolar os dados', { classe: 'principal' })}${preso}${trocar}`];
   }
-  return ['Construa, troque ou passe a vez.', `${trocas}${b({ tipo: 'encerrarVez' }, 'Passar a vez')}${trocar}`];
+  return ['Construa, troque ou passe a vez.', `${trocas}${b({ tipo: 'encerrarVez' }, 'Passar a vez', { classe: 'principal' })}${trocar}`];
 }
 function relogio() {
   const el = $('#tempo');
@@ -306,10 +417,12 @@ document.addEventListener('click', async (ev) => {
   else if (d.jogar) { const a = JSON.parse(d.jogar); const { tipo, ...resto } = a; if (await jogar(tipo, resto) && tipo === 'falir') $('#janela').close(); }
   else if (d.admin) { const { tipo, ...resto } = JSON.parse(d.admin); if (await admin(tipo, resto) && tipo !== 'liberar') $('#janela').close(); }
   else if (d.abrir) ABRIR[d.abrir]();
+  else if (d.aba) abrirAba(d.aba);
   else if (d.casa || d.casaVer) abrirCasa(Number(d.casa ?? d.casaVer));
   else if (el.classList.contains('fechar')) $('#janela').close();
 });
 document.addEventListener('change', (ev) => { if (ev.target.id === 'troca-para') abrirTroca(ev.target.value); });
+$('#ver-modo').onclick = () => trocarModo(modo() === 'mesa' ? 'controle' : 'mesa');
 $('#ver-extrato').onclick = abrirExtrato; $('#ver-admin').onclick = abrirAdmin;
 
 /* ---------- animações (Web Animations API, só transform e opacity) ---------- */
@@ -319,7 +432,7 @@ const tocar = (el, quadros, opcoes) => { const a = el.animate(quadros, { fill: '
 const surgir = (el) => tocar(el, poucoMovimento.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: EASE_OUT });
 
 async function mostrarCartao(html, estilo, ms, vira) {
-  const c = document.createElement('button'); c.className = 'cartao'; c.style.cssText = estilo; c.innerHTML = html; $('#palco').append(c);
+  const c = document.createElement('button'); c.className = 'cartao'; c.style.cssText = estilo; c.innerHTML = html; $(modo() === 'mesa' ? '#palco' : '#palco-controle').append(c);
   if (vira && !poucoMovimento.matches) await tocar(c, [{ opacity: 0, transform: 'perspective(900px) translateY(24px) rotateY(80deg)' }, { opacity: 1, transform: 'perspective(900px) translateY(0) rotateY(0)' }], { duration: 480, easing: EASE_OUT });
   else await surgir(c);
   await Promise.race([espera(ms), new Promise((r) => { c.onclick = r; })]);
@@ -330,13 +443,14 @@ const ficha = (n) => $(n ? `[data-pessoa="${n}"]` : '#dados');
 
 const ANIMA = {
   async dados({ quem, dados }) {
-    $('#situacao').textContent = `${quem} tirou ${dados[0]} e ${dados[1]}`;
+    dizer(`${quem} tirou ${dados[0]} e ${dados[1]}`);
     if (!poucoMovimento.matches) await Promise.all([...document.querySelectorAll('.dado')].map((el, i) =>
       tocar(el, [{ transform: el.style.transform }, { transform: pose(dados[i], 2) }], { duration: 850 + i * 130, easing: EASE_OUT }).then((a) => { porDados(dados); a.cancel(); })));
     porDados(dados); await espera(300);
   },
   async mover({ quem, de, para, passos }) {
     const el = $(`[data-peao="${quem}"]`); el.style.zIndex = 2;
+    if (seguir) { focar(de); await espera(380); }
     if (poucoMovimento.matches) { el.style.transform = emPonto(para); await tocar(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: EASE_OUT }); }
     else {
       const lado = Math.sign(passos); const ms = Math.abs(passos) > 12 ? 70 : 190;
@@ -347,16 +461,16 @@ const ANIMA = {
         el.style.transform = z; an.cancel(); i = prox;
       }
     }
-    vista.pos[quem] = para; el.style.zIndex = '';
+    vista.pos[quem] = para; el.style.zIndex = ''; if (seguir) focar(para);
   },
   async detido({ quem, de }) {
-    $('#situacao').textContent = `${quem} foi para a Detenção`;
+    dizer(`${quem} foi para a Detenção`);
     const el = $(`[data-peao="${quem}"]`); const z = emPonto(10);
     const a = await tocar(el, poucoMovimento.matches ? [{ opacity: 0, transform: z }, { opacity: 1, transform: z }] : [{ transform: emPonto(de) }, { transform: z }], { duration: 650, easing: EASE_IN_OUT });
     el.style.transform = z; a.cancel(); vista.pos[quem] = 10;
   },
   async dinheiro({ de, para, valor, motivo, saldoDe, saldoPara }) {
-    $('#situacao').textContent = motivo;
+    dizer(motivo);
     const nota = document.createElement('div'); nota.className = 'nota'; nota.textContent = reais(valor); $('#voo').append(nota);
     ficha(para)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     const [xa, ya] = meio(ficha(de)); const [xz, yz] = meio(ficha(para)); const w = nota.offsetWidth / 2; const h = nota.offsetHeight / 2;
@@ -373,14 +487,14 @@ const ANIMA = {
   },
   carta: ({ quem, baralho, texto }) => mostrarCartao(`<h3>${baralho === 'correio' ? 'Correio' : 'Fofoca'} para ${quem}</h3><p>${esc(texto)}</p>`, baralho === 'correio' ? '' : '--g:var(--rosa)', 3000, true),
   async obra({ quem, pos, casas }) {
-    $('#situacao').textContent = `${quem} mexeu nas obras de ${CASAS[pos].nome}`; pintarObras(pos, casas);
+    dizer(`${quem} mexeu nas obras de ${CASAS[pos].nome}`); pintarObras(pos, casas);
     const el = $(`[data-casa="${pos}"] .frente`).lastElementChild; if (el) (await surgir(el)).cancel();
   },
-  async divida({ quem, valor }) { $('#situacao').textContent = `${quem} deve ${reais(valor)}`; await espera(700); },
+  async divida({ quem, valor }) { dizer(`${quem} deve ${reais(valor)}`); await espera(700); },
   async arremate({ quem, pos, valor }) { await mostrarCartao(`<h3>${esc(CASAS[pos].nome)}</h3><p>${quem ? `<b>${quem}</b> arrematou por ${reais(valor)}` : 'Ninguém quis. Continua à venda.'}</p>`, cor(CASAS[pos]), 1500); },
-  async solto({ quem }) { $('#situacao').textContent = `${quem} saiu da Detenção`; await espera(400); },
+  async solto({ quem }) { dizer(`${quem} saiu da Detenção`); await espera(400); },
   async troca({ quem, para }) { await mostrarCartao(`<h3>Troca feita</h3><p><b>${quem}</b> e <b>${para}</b> fecharam negócio.</p>`, '', 1300); },
-  async recusou({ quem }) { $('#situacao').textContent = `${quem} encerrou a proposta`; await espera(500); },
+  async recusou({ quem }) { dizer(`${quem} encerrou a proposta`); await espera(500); },
   async falencia({ quem, credor }) { await mostrarCartao(`<h3>Falência</h3><p><b>${quem}</b> saiu da partida. ${credor ? `Os bens vão para ${credor}.` : 'Os bens vão a leilão.'}</p>`, '--g:var(--brasa);--gl:#fff', 2200); },
   async vitoria({ quem }) {
     if (!poucoMovimento.matches) for (let i = 0; i < 60; i++) {
@@ -391,8 +505,42 @@ const ANIMA = {
     await mostrarCartao(`<h3>Fim de jogo</h3><p style="font-size:1.6rem"><b>${quem}</b> é dono da rua!</p>`, '', 5000);
   },
 };
-function saldo(n, v) { vista.saldo[n] = v; const el = $(`[data-pessoa="${n}"] .saldo`); if (el) el.textContent = reais(v); }
-const animar = (ev) => ANIMA[ev.t]?.(ev);
+function saldo(n, v) { vista.saldo[n] = v; for (const el of [$(`[data-pessoa="${n}"] .saldo`), n === eu && $('#eu .saldo')]) if (el) el.textContent = reais(v); }
+// No controle não há tabuleiro: as mesmas etapas viram texto, dados e cartões, no ritmo da mesa.
+const passoMs = (n) => (poucoMovimento.matches ? 250 : Math.abs(n) * (Math.abs(n) > 12 ? 70 : 190));
+const CONTROLE = {
+  ...ANIMA,
+  async dados({ quem, dados }) {
+    const p = [...document.querySelectorAll('.pares span')]; dizer(quem === eu ? 'Rolando…' : `${quem} rolou os dados`);
+    if (!poucoMovimento.matches) {
+      const giros = p.map((el, i) => tocar(el, [{ transform: 'none' }, { transform: `translateY(-18px) rotate(${i ? -200 : 200}deg)` }, { transform: `rotate(${i ? -360 : 360}deg)` }], { duration: 850, easing: EASE_OUT }));
+      for (let k = 0; k < 6; k++) { p.forEach((el, i) => { el.innerHTML = bolinhas((k * 2 + i * 3) % 6 + 1); }); await espera(120); }
+      (await Promise.all(giros)).forEach((a) => a.cancel());
+    }
+    p.forEach((el, i) => { el.innerHTML = bolinhas(dados[i]); });
+    dizer(`${quem === eu ? 'Você' : quem} tirou ${dados[0] + dados[1]}`); await espera(400);
+  },
+  async mover({ quem, para, passos }) {
+    await espera(passoMs(passos)); vista.pos[quem] = para;
+    dizer(`${quem === eu ? 'Você' : quem} parou em ${CASAS[para].nome}`);
+    const o = $('.visor .onde'); if (quem === eu && o) { o.style.cssText = cor(CASAS[para]); o.textContent = `Você está em ${CASAS[para].nome}`; }
+    await espera(300);
+  },
+  async detido({ quem }) { dizer(`${quem === eu ? 'Você' : quem} foi para a Detenção`); await espera(700); },
+  async dinheiro({ de, para, valor, motivo, saldoDe, saldoPara }) {
+    if (de) saldo(de, saldoDe); if (para) saldo(para, saldoPara);
+    if (de !== eu && para !== eu) return espera(500);
+    dizer(motivo); const nota = document.createElement('div'); nota.className = 'nota'; nota.textContent = `${de === eu ? '−' : '+'} ${reais(valor)}`;
+    if (de === eu) nota.style.cssText = 'background:#e2483d;border-color:#ffd9d5'; $('#voo').append(nota);
+    const [x, y] = meio($('#eu .saldo')); const p = (dy) => `translate(${Math.min(x, innerWidth - nota.offsetWidth / 2 - 8) - nota.offsetWidth / 2}px, ${y + dy}px)`;
+    const [a, z] = poucoMovimento.matches ? [30, 30] : de === eu ? [18, 80] : [80, 18];
+    await tocar(nota, [{ opacity: 0, transform: p(a) }, { opacity: 1, transform: p(a), offset: 0.2 }, { opacity: 1, transform: p(z), offset: 0.85 }, { opacity: 0, transform: p(z) }], { duration: 1000, easing: EASE_OUT }); nota.remove();
+  },
+  async compra({ quem, pos }) { if (quem === eu) return ANIMA.compra({ quem, pos }); dizer(`${quem} comprou ${CASAS[pos].nome}`); await espera(1000); },
+  async carta(ev) { if (ev.quem === eu) return ANIMA.carta(ev); dizer(`${ev.quem} tirou uma carta`); await espera(3000); },
+};
+const animar = (ev) => (modo() === 'mesa' ? ANIMA : CONTROLE)[ev.t]?.(ev);
 
 montarTabuleiro();
+ligarCamera();
 entrada();
