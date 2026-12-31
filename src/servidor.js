@@ -23,7 +23,7 @@ const SEGURANCA = {
 const resumo = (chave) => createHash('sha256').update(chave).digest('hex');
 class Falha extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
-export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => randomInt(n), relogio = Date.now, log = console.log } = {}) {
+export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false, banco, rng = (n) => randomInt(n), relogio = Date.now, log = console.log } = {}) {
   const db = abrir(banco);
   const q = {
     sessao: db.prepare('SELECT nome FROM sessoes WHERE chave = ?'),
@@ -119,7 +119,7 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       const chave = randomBytes(32).toString('base64url');
       // A chave primária do banco garante um só dono, mesmo com cliques simultâneos.
       if (!q.entrar.run(pedido, resumo(chave)).changes) throw new Falha(409, 'Este nome acabou de ser ocupado.');
-      const seguro = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+      const seguro = sempreHttps || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
       json(res, 200, { ok: true }, { 'Set-Cookie': `sessao=${chave}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${seguro}` });
       log(`${pedido} entrou`);
       return avisar([]);
