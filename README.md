@@ -6,20 +6,20 @@ Não há dependências: só Node 24 ou mais novo.
 
 ## Onde roda
 
-- **GitHub Pages** (`docs/`): a página de entrada, com o botão que leva ao jogo. O Pages só serve arquivos, então não consegue guardar saldo nem decidir jogadas.
+- **GitHub Pages** (`docs/`): a página de entrada, que abre o jogo sozinha. O Pages só serve arquivos, então não consegue guardar saldo nem decidir jogadas.
 - **GitHub Codespaces**: roda o servidor do jogo durante a partida.
 
 Limites do Codespaces:
 
 - A conta pessoal grátis tem 120 horas de núcleo por mês (cerca de 60 horas na máquina de 2 núcleos).
-- Ele para depois de 30 minutos sem atividade no terminal. Cada jogada escreve uma linha lá, e isso conta como atividade.
+- Ele para depois de um tempo sem uso: 30 minutos por padrão, 4 horas se criado com `--idle-timeout 240m`. Só o terminal conta como uso, as jogadas não.
 - Cada sessão dura no máximo 12 horas. A partida fica salva quando ele para.
 - Depois de 30 dias parado, o codespace é apagado, com a partida.
 - Os termos do GitHub não permitem usar Codespaces para hospedar aplicação em produção. Use só para uma partida de teste entre amigos e pare no fim.
 
 ## Publicar
 
-1. No repositório, abra **Code > Codespaces > Create codespace on main**. O jogo inicia sozinho no terminal. Se não iniciar, rode `npm start`.
+1. Crie o codespace: `gh codespace create -R maniaadesivosltda/rua-sete -b main --idle-timeout 240m`, ou no site, em **Code > Codespaces > Create codespace on main**. O jogo inicia sozinho. O registro fica em `/tmp/rua-sete.log`; se precisar, rode `npm start`.
 2. Na aba **PORTS**, clique com o botão direito na porta 3000 e escolha **Port Visibility > Public**. Confira isso toda vez que reabrir o codespace.
 3. Copie o endereço da porta 3000, que termina em `-3000.app.github.dev`.
 4. **Miguel deve abrir esse endereço e entrar antes de divulgar o link.** Não há senha: quem tocar primeiro no nome Miguel vira o administrador.
@@ -31,7 +31,7 @@ Quando terminar, pare o codespace em <https://github.com/codespaces> e deixe a `
 ## Liberar um nome
 
 - **Os outros seis:** Miguel usa **Administrar > Liberar nome**.
-- **Miguel:** só pelo terminal do codespace, em uma segunda aba, com o jogo rodando:
+- **Miguel:** só pelo terminal do codespace, com o jogo rodando:
 
   ```sh
   npm run liberar-miguel

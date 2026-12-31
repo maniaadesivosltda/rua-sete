@@ -20,8 +20,9 @@ a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 <a id="entrar" hidden>Entrar no jogo</a>
 <script>
 fetch('endereco.json', { cache: 'no-store' }).then((r) => r.json()).then(({ url }) => {
-  const aberto = /^https:\/\//.test(url);
-  document.getElementById('texto').textContent = aberto ? 'A mesa está montada. Entre e toque no seu nome.' : 'A mesa ainda não foi montada. Volte na hora combinada.';
+  const aberto = /^https:\/\/[\w-]+-3000\.app\.github\.dev\/?$/.test(url);
+  if (aberto) location.replace(url);
+  document.getElementById('texto').textContent = aberto ? 'Abrindo o jogo…' : 'A mesa ainda não foi montada. Volte na hora combinada.';
   const a = document.getElementById('entrar'); a.hidden = !aberto; if (aberto) a.href = url;
 }).catch(() => { document.getElementById('texto').textContent = 'Não deu para achar a mesa. Recarregue a página.'; });
 </script>

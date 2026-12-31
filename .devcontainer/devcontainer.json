@@ -1,7 +1,8 @@
 {
   "name": "Rua Sete",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "features": { "ghcr.io/devcontainers/features/sshd:1": {} },
   "forwardPorts": [3000],
-  "portsAttributes": { "3000": { "label": "Rua Sete", "onAutoForward": "notify" } },
-  "postAttachCommand": "npm start"
+  "portsAttributes": { "3000": { "label": "Rua Sete", "onAutoForward": "silent" } },
+  "postStartCommand": "nohup setsid npm start > /tmp/rua-sete.log 2>&1 < /dev/null & sleep 2"
 }
