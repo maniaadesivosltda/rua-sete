@@ -36,14 +36,33 @@ if (!chave) {
   chave = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
   localStorage.setItem('rua-sete-chave', chave);
 }
-// No GitHub Pages, o endereço do servidor vem de um arquivo e pode mudar durante o jogo.
+// No GitHub Pages, o servidor pode ter mais de um endereço, e eles mudam durante o jogo.
 let servidor = location.hostname.endsWith('.github.io') ? null : '';
-async function acharServidor() {
+let conhecidos = JSON.parse(localStorage.getItem('enderecos') ?? '[]'); let ultimaBusca = 0; let buscas = 0;
+const guardar = (lista) => {
+  const bons = [].concat(lista ?? []).filter((u) => /^https:\/\/[\w-]+(-3000\.app\.github\.dev|(\.[\w-]+)*\.lhr\.life)$/.test(u));
+  if (bons.length) { conhecidos = bons; localStorage.setItem('enderecos', JSON.stringify(bons)); }
+};
+// Fica com o primeiro endereço que responder de verdade.
+const primeiroVivo = () => Promise.any(conhecidos.map(async (u) => {
+  const r = await fetch(`${u}/api/entrada`, { method: 'POST', body: JSON.stringify({ chave }), signal: AbortSignal.timeout(8000) });
+  if (!r.ok || !Array.isArray((await r.json()).ocupados)) throw new Error('não é a mesa'); return u;
+})).catch(() => null);
+let procura = null;
+const acharServidor = () => (procura ??= (async () => {
   if (servidor === '') return true;
-  const r = await fetch(`endereco.json?t=${Date.now()}`, { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
-  if (r) servidor = /^https:\/\/[\w-]+(-3000\.app\.github\.dev|(\.[\w-]+)*\.lhr\.life)$/.test(r.url) ? r.url : null;
+  servidor = await primeiroVivo();
+  // A lista pública tem limite de consultas por hora: espaça as buscas quando a mesa está fechada.
+  if (!servidor && Date.now() - ultimaBusca > Math.min(60000, 5000 * buscas)) {
+    ultimaBusca = Date.now(); buscas++;
+    const ler = (u, cab) => fetch(u, { cache: 'no-store', headers: cab }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const r = await ler('https://api.github.com/repos/maniaadesivosltda/rua-sete/contents/endereco.json?ref=endereco', { Accept: 'application/vnd.github.raw+json' })
+      ?? await ler('https://raw.githubusercontent.com/maniaadesivosltda/rua-sete/endereco/endereco.json') ?? await ler(`endereco.json?t=${Date.now()}`);
+    guardar(r?.urls ?? r?.url); servidor = await primeiroVivo();
+  }
+  if (servidor) buscas = 0;
   return !!servidor;
-}
+})().finally(() => { procura = null; }));
 // Texto simples no corpo evita a consulta extra do navegador (CORS) antes de cada pedido.
 async function pedir(rota, corpo = {}) {
   if (servidor === null) throw new Error('Mesa fechada.');
@@ -94,11 +113,11 @@ async function conectar() {
       }
     } catch { /* tenta de novo abaixo */ }
     if (minha !== ligacao) return;
-    $('#rede').textContent = 'Reconectando…'; await espera(1500); await acharServidor(); ultimoSinal = Date.now();
+    $('#rede').textContent = 'Reconectando…'; if (!await acharServidor()) await espera(2500); ultimoSinal = Date.now();
   }
 }
-// Sem notícia do servidor há 16 s, ou celular voltando do descanso: refaz a conexão.
-const conferirSinal = () => { if (eu && !document.hidden && Date.now() - ultimoSinal > 16000) corte?.abort(); };
+// Sem notícia do servidor há 12 s, ou celular voltando do descanso: refaz a conexão.
+const conferirSinal = () => { if (eu && !document.hidden && Date.now() - ultimoSinal > 12000) corte?.abort(); };
 setInterval(conferirSinal, 3000); document.addEventListener('visibilitychange', conferirSinal);
 
 let relogioAviso;
@@ -118,7 +137,7 @@ async function entrada(msg) {
 }
 async function verNomes() {
   const recado = $('#entrada p'); let r;
-  if (servidor === null && !await acharServidor()) { recado.textContent = 'A mesa está fechada. Volte na hora combinada.'; $('#nomes').inert = true; }
+  if (servidor === null && !await acharServidor()) { recado.textContent = 'Procurando a mesa… Se demorar, ela pode estar fechada.'; $('#nomes').inert = true; }
   else {
     try { r = await pedir('/api/entrada'); } catch { recado.textContent = 'Procurando a mesa…'; $('#nomes').inert = true; await acharServidor(); }
   }
@@ -136,6 +155,11 @@ function abrirJogo(nome) {
 
 /* ---------- estado e fila de animações ---------- */
 function receber(p) {
+  if (servidor && p.enderecos?.length) {
+    guardar(p.enderecos);
+    // O endereço em uso saiu da lista: passa para o outro sem esperar a conexão cair.
+    if (!p.enderecos.includes(servidor)) { servidor = conhecidos[0]; setTimeout(() => corte?.abort(), 50); }
+  }
   diferenca = p.agora - Date.now();
   if (estado && p.estado && p.estado.versao < Math.max(estado.versao, ...fila.map((x) => x.estado?.versao ?? 0))) return;
   fila.push(p); if (!animando) andarFila();

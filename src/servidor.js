@@ -38,12 +38,13 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
   };
   const ler = () => { const l = q.ler.get(); return l ? JSON.parse(l.estado) : null; };
   const conexoes = new Set();
+  let enderecos = [];
 
   const pacote = (estado, eventos = []) => {
     // A ordem das cartas fica só no servidor.
     const { baralhos, ...publico } = estado ?? {};
     return {
-      agora: relogio(), eventos, estado: estado ? publico : null,
+      agora: relogio(), eventos, enderecos, estado: estado ? publico : null,
       ocupados: q.ocupados.all().map((x) => x.nome),
       online: [...new Set([...conexoes].map((c) => c.nome))],
     };
@@ -189,6 +190,8 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
     servidor.once('error', falhou);
     servidor.listen(porta, host, () => ok({
       url: `http://${host}:${servidor.address().port}`,
+      // Avisa quem está jogando por onde seguir quando um túnel troca de endereço.
+      mudarEnderecos: (lista) => { enderecos = lista; avisar([]); },
       fechar: () => new Promise((fim) => {
         clearInterval(timer);
         for (const c of conexoes) c.saida.end();

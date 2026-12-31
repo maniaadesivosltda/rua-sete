@@ -27,7 +27,7 @@ O comando liga o jogo, abre um endereço público pelo túnel gratuito [localhos
 
 - **Miguel deve entrar antes de divulgar o link.** Não há senha.
 - O PC precisa ficar ligado, sem dormir.
-- O endereço grátis muda de tempos em tempos. A página do grupo encontra o endereço novo sozinha, em cerca de 1 minuto, e todos mantêm o nome. Divulgue sempre a página do grupo, nunca o endereço do túnel.
+- O endereço grátis muda de tempos em tempos. Por isso o comando abre dois túneis: quando um troca, os aparelhos passam para o outro e mantêm o nome. Os endereços atuais ficam no ramo `endereco`. Divulgue sempre a página do grupo, nunca o endereço do túnel.
 - Ctrl+C desliga tudo e fecha a página.
 
 ## Publicar pelo Codespaces
