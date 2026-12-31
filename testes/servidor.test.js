@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { iniciar } from '../src/servidor.js';
-import { CASAS, NOMES, GRUPOS } from '../src/tabuleiro.js';
-import { doGrupo, valorHipoteca } from '../src/motor.js';
+import { CASAS, NOMES, GRUPOS } from '../docs/tabuleiro.js';
+import { doGrupo, valorHipoteca } from '../docs/motor.js';
 
 // Gerador fixo, para a partida ser sempre a mesma.
 const semente = (s) => (n) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return Math.floor((s / 2 ** 32) * n); };
@@ -21,11 +21,9 @@ async function ambiente(t) {
   a.reiniciar = async () => { await a.srv.fechar(); a.srv = await iniciar(opcoes); };
   t.after(async () => { await a.srv.fechar(); rmSync(pasta, { recursive: true, force: true }); });
   a.aparelho = () => {
-    const p = { cookie: '' };
-    p.pedir = async (rota, corpo, cab = { 'x-rua-sete': '1' }) => {
-      const r = await fetch(a.srv.url + rota, { method: corpo ? 'POST' : 'GET', headers: { cookie: p.cookie, ...(corpo ? cab : {}) }, body: corpo && JSON.stringify(corpo) });
-      const c = r.headers.get('set-cookie');
-      if (c) { p.cookie = c.split(';')[0]; p.setCookie = c; }
+    const p = { chave: randomBytes(32).toString('base64url') };
+    p.pedir = async (rota, corpo = {}) => {
+      const r = await fetch(a.srv.url + rota, { method: 'POST', body: JSON.stringify({ chave: p.chave, ...corpo }) });
       return { status: r.status, ...(await r.json()) };
     };
     p.entrar = (nome) => p.pedir('/api/entrar', { nome });
@@ -35,7 +33,7 @@ async function ambiente(t) {
     p.admin = (tipo, extra = {}, id = randomUUID()) => p.pedir('/api/admin', { id, acao: { tipo, ...extra } });
     p.ouvir = async () => {
       const corte = new AbortController();
-      const r = await fetch(a.srv.url + '/api/eventos', { headers: { cookie: p.cookie }, signal: corte.signal });
+      const r = await fetch(a.srv.url + '/api/eventos', { method: 'POST', body: JSON.stringify({ chave: p.chave }), signal: corte.signal });
       p.ultimo = null; p.saiu = false; p.desligar = () => corte.abort();
       (async () => {
         let resto = '';
@@ -67,22 +65,19 @@ test('dois aparelhos no mesmo nome ao mesmo tempo: só um entra', async (t) => {
   const r = await Promise.all(ps.map((p) => p.entrar('Carol')));
   assert.deepEqual(r.map((x) => x.status).sort(), [200, ...Array(9).fill(409)]);
   const dono = ps[r.findIndex((x) => x.status === 200)];
-  assert.match(dono.setCookie, /HttpOnly; SameSite=Lax/);
   assert.equal((await dono.entrar('Bruno')).status, 409);
   assert.equal((await dono.pedir('/api/entrada')).eu, 'Carol');
 });
 
-test('endereço novo: a chave do aparelho recupera o nome, e só o dela', async (t) => {
+test('a chave do aparelho é a única credencial', async (t) => {
   const a = await ambiente(t);
-  const chave = 'k'.repeat(43);
-  assert.equal((await a.aparelho().pedir('/api/entrar', { nome: 'Carol', chave })).status, 200);
-  const novo = a.aparelho();
-  assert.equal((await novo.pedir('/api/retomar', { chave: 'x'.repeat(43) })).status, 401);
-  assert.equal((await novo.pedir('/api/retomar', { chave: 'Carol' })).status, 401);
-  assert.equal((await novo.pedir('/api/entrada')).eu, null);
-  assert.equal((await a.aparelho().pedir('/api/entrar', { nome: 'Bruno', chave })).status, 409);
-  assert.equal((await novo.pedir('/api/retomar', { chave })).status, 200);
-  assert.equal((await novo.pedir('/api/entrada')).eu, 'Carol');
+  const p = a.aparelho();
+  await p.entrar('Carol');
+  for (const chave of [undefined, null, '', 'Carol', 'x'.repeat(43), { toString: 1 }]) assert.notEqual((await p.pedir('/api/entrada', { chave })).eu, 'Carol');
+  const r = await fetch(a.srv.url + '/api/entrada', { method: 'POST', body: JSON.stringify({ chave: p.chave }) });
+  assert.equal(r.headers.get('access-control-allow-origin'), 'https://maniaadesivosltda.github.io');
+  assert.equal(r.headers.get('set-cookie'), null);
+  for (const f of ['/../src/servidor.js', '/dados/jogo.db', '/endereco.json', '/api/estado']) assert.equal((await fetch(a.srv.url + f)).status, 404, f);
 });
 
 test('jogador comum não usa poderes do Miguel, não mexe em saldo e não joga fora da vez', async (t) => {
@@ -102,7 +97,6 @@ test('jogador comum não usa poderes do Miguel, não mexe em saldo e não joga f
   const anonimo = a.aparelho();
   assert.equal((await anonimo.pedir('/api/estado')).status, 401);
   assert.equal((await anonimo.jogar('rolar')).status, 401);
-  assert.equal((await g.Miguel.pedir('/api/admin', { id: randomUUID(), acao: { tipo: 'pausar' } }, {})).status, 403, 'sem cabeçalho próprio');
   assert.deepEqual(await g.Miguel.estado(), antes);
 });
 

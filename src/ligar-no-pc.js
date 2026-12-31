@@ -38,6 +38,6 @@ function tunel() {
 }
 process.on('SIGINT', () => { saindo = true; ssh?.kill(); try { publicar(''); } finally { process.exit(); } });
 
-const { url } = await iniciar({ porta: PORTA, sempreHttps: true });
+const { url } = await iniciar({ porta: PORTA });
 console.log(`Rua Sete no ar em ${url}`);
 tunel();

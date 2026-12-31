@@ -47,33 +47,37 @@ header button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
 #tabuleiro { position: relative; width: min(94cqw, 94cqh); aspect-ratio: 1; container-type: inline-size; display: grid; grid-template: 1.5fr repeat(9, 1fr) 1.5fr / 1.5fr repeat(9, 1fr) 1.5fr; gap: 2px; background: var(--tinta); border-radius: 8px; box-shadow: 0 0 0 5px var(--sol), 0 12px 0 5px var(--sol-2), 0 26px 40px #0009; user-select: none; }
 .casa { position: relative; min-width: 0; min-height: 0; padding: 0; border-radius: 3px; background: var(--papel); color: var(--tinta); display: flex; flex-direction: column; overflow: hidden; font-weight: 600; text-align: center; box-shadow: none; touch-action: none; cursor: inherit; }
 .casa:active:not(:disabled) { transform: none; box-shadow: none; }
-.casa .frente { flex: 0 0 25%; background: var(--g); display: flex; align-items: center; justify-content: center; gap: 2%; }
-.casa .frente svg { height: 74%; min-width: 0; }
-.casa .texto { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3cqw; padding: .2cqw; }
-.casa .nome { font-size: 1.42cqw; line-height: 1.05; }
-.casa .preco { font-size: 1.35cqw; line-height: 1; font-weight: 800; color: #4b528a; }
-.casa .texto > svg { width: 3.4cqw; height: 3.4cqw; }
-/* A fachada fica sempre virada para o centro, como num tabuleiro de verdade */
+.casa .arte { position: relative; flex: 0 0 54%; min-width: 0; min-height: 0; background: var(--g, #dde4fb); overflow: hidden; }
+.casa .cenario { position: absolute; inset: 5%; width: 90%; height: 90%; }
+.casa .frente { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 1%; padding: 2% 0; }
+.casa .frente:not(:empty) { background: #1a1f42d9; }
+.casa .frente svg { width: 21%; } .casa .frente svg:only-child { width: 34%; }
+.casa .texto { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25cqw; padding: .2cqw; }
+.casa .nome { font-size: 1.36cqw; line-height: 1.02; font-weight: 700; }
+.casa .preco { font-size: 1.3cqw; line-height: 1; font-weight: 800; color: #4b528a; }
+/* A ilustração fica sempre do lado do centro, como num tabuleiro de verdade */
 .casa.cima { flex-direction: column-reverse; }
 .casa.esquerda { flex-direction: row-reverse; } .casa.direita { flex-direction: row; }
-.casa.esquerda .frente, .casa.direita .frente { flex-basis: 21%; flex-direction: column; }
-.casa.esquerda .frente svg, .casa.direita .frente svg { width: 82%; height: auto; min-height: 0; }
+.casa.esquerda .arte, .casa.direita .arte { flex-basis: 41%; }
+.casa.esquerda .nome, .casa.direita .nome { font-size: 1.24cqw; }
+.retrato { display: block; background: var(--g, #dde4fb); } .retrato svg { display: block; height: 100%; margin: auto; }
 .casa .dono { position: absolute; background: var(--d); }
-.casa.baixo .dono { inset: auto 0 0; height: 9%; } .casa.cima .dono { inset: 0 0 auto; height: 9%; }
-.casa.esquerda .dono { inset: 0 auto 0 0; width: 8%; } .casa.direita .dono { inset: 0 0 0 auto; width: 8%; }
-.casa.baixo .texto { padding-bottom: 10%; } .casa.cima .texto { padding-top: 10%; } .casa.esquerda .texto { padding-left: 9%; } .casa.direita .texto { padding-right: 9%; }
+.casa.baixo .dono { inset: auto 0 0; height: 7%; } .casa.cima .dono { inset: 0 0 auto; height: 7%; }
+.casa.esquerda .dono { inset: 0 auto 0 0; width: 7%; } .casa.direita .dono { inset: 0 0 0 auto; width: 7%; }
+.casa.baixo .texto { padding-bottom: 8%; } .casa.cima .texto { padding-top: 8%; } .casa.esquerda .texto { padding-left: 7%; } .casa.direita .texto { padding-right: 7%; }
 .casa.hipotecada { background: repeating-linear-gradient(135deg, #c3c7dd 0 5px, #dfe2f0 5px 10px); }
-.casa.canto { background: var(--sol); }
-.casa.canto .nome { font-size: 1.7cqw; font-weight: 800; } .casa.canto .texto > svg { width: 5.4cqw; height: 5.4cqw; }
+.casa.canto { background: var(--sol); } .casa.canto .arte { background: none; flex-basis: 62%; }
+.casa.hipotecada .arte { filter: grayscale(1); opacity: .55; }
+.casa.canto .nome { font-size: 1.6cqw; font-weight: 800; }
 .casa:focus-visible { outline-offset: -4px; outline-color: var(--roxo); z-index: 1; }
 .casa.aqui { box-shadow: inset 0 0 0 .45cqw var(--roxo); }
 #centro { grid-area: 2 / 2 / 11 / 11; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 3px; }
 #cena, #cena svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#centro .marca { position: relative; font-size: 13cqw; line-height: 1; margin-top: 3.4cqw; text-shadow: 0 .55cqw 0 #b3521f; }
+#centro .marca { position: relative; font-size: 11cqw; line-height: 1; margin-top: 9cqw; text-shadow: 0 .55cqw 0 #b3521f; }
 .fala { position: relative; background: #fff; color: var(--tinta); font-weight: 700; border-radius: 12px; padding: .5em 1em; text-wrap: balance; }
-#situacao { font-size: clamp(.8rem, 2.5cqw, 1.8rem); line-height: 1.2; margin-top: 2cqw; max-width: 88%; }
+#situacao { font-size: clamp(.8rem, 2.5cqw, 1.8rem); line-height: 1.2; margin-top: 1.2cqw; max-width: 88%; }
 #situacao:empty { display: none; }
-#dados { position: absolute; bottom: 4.2cqw; display: flex; gap: 5cqw; perspective: 900px; }
+#dados { position: absolute; bottom: 2.6cqw; display: flex; gap: 5cqw; perspective: 900px; }
 .dado { --l: 8.4cqw; width: var(--l); height: var(--l); position: relative; transform-style: preserve-3d; }
 .dado span { position: absolute; inset: 0; background: #fff; border: 1px solid #c9cde6; border-radius: 16%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 13%; }
 .dado span i { width: 80%; height: 80%; margin: auto; border-radius: 50%; background: var(--brasa); }
@@ -133,7 +137,8 @@ dialog button.leve, .fechar { background: var(--papel-2); color: var(--tinta); b
 .marcar { display: flex; flex-wrap: wrap; gap: 0 18px; }
 input[type=checkbox] { min-height: 0; width: 24px; height: 24px; flex: none; accent-color: var(--roxo); }
 .lados input[type=number] { width: 100%; }
-.faixa { height: 54px; margin: -24px -24px 18px; background: var(--g); }
+.faixa { height: 150px; margin: -24px -24px 18px; padding: 10px; }
+.cartao .retrato { height: 120px; margin: -18px -20px 16px; padding: 8px; }
 #aviso { position: fixed; left: 50%; top: 14px; z-index: 20; transform: translate(-50%, -160%); background: #fff; color: var(--tinta); border-left: 8px solid var(--brasa); font-weight: 600; padding: 12px 16px; border-radius: 10px; width: max-content; max-width: 92vw; box-shadow: 0 8px 24px #0009; opacity: 0; pointer-events: none; transition: transform 260ms var(--ease-out), opacity 260ms var(--ease-out); }
 #aviso.on { transform: translate(-50%, 0); opacity: 1; }
 #voo { position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
@@ -165,7 +170,8 @@ body[data-modo=controle] main { flex: 1; min-height: 0; overflow-y: auto; paddin
 body[data-modo=controle] #eu { display: grid; gap: 12px; }
 .visor { display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; background: var(--noite-2); border-radius: 16px; padding: 20px 14px; min-height: 178px; }
 .visor .frase { font-size: 1.55rem; font-weight: 800; line-height: 1.15; text-wrap: balance; }
-.visor .onde { font-weight: 600; background: #fff; color: var(--tinta); border-left: 14px solid var(--g, #7f87b8); border-radius: 8px; padding: 6px 14px; }
+.visor .onde { display: flex; align-items: center; gap: 12px; text-align: left; font-weight: 700; background: #fff; color: var(--tinta); border-radius: 12px; overflow: hidden; padding-right: 16px; line-height: 1.2; }
+.visor .onde .retrato { width: 92px; height: 70px; padding: 5px; flex: none; }
 .pares { display: flex; gap: 12px; }
 .pares span { width: 52px; height: 52px; background: #fff; border-radius: 12px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 8px; }
 .pares i { width: 9px; height: 9px; margin: auto; border-radius: 50%; background: var(--brasa); }
@@ -193,8 +199,8 @@ body[data-modo=controle] #abas { display: grid; grid-template-columns: repeat(3,
   #zoom button:hover:not([aria-pressed=true]) { background: #343d80 !important; } #abas button:hover:not([aria-current=true]) { background: #2a3268 !important; }
 }
 @media (max-width: 899px) {
-  .casa:not(.canto) .nome, .casa .preco { display: none; } .casa .texto > svg { width: 5.4cqw; height: 5.4cqw; }
-  .perto .casa .nome, .perto .casa .preco { display: block; } .perto .casa .texto > svg { width: 3cqw; height: 3cqw; }
+  #mesa:not(.perto) .casa .texto { display: none; } #mesa:not(.perto) .casa .arte { flex-basis: 100%; }
+  .casa.baixo .dono, .casa.cima .dono { height: 14%; } .casa.esquerda .dono, .casa.direita .dono { width: 14%; }
   .cartao { width: 78cqw; } #zoom [data-zoom=cheia] { display: none; }
 }
 @media (max-width: 700px) {

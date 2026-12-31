@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { jogar, administrar, vencerPrazo, calcularAluguel, custoQuitar, Recusa } from '../src/motor.js';
-import { CASAS } from '../src/tabuleiro.js';
+import { jogar, administrar, vencerPrazo, calcularAluguel, custoQuitar, Recusa } from '../docs/motor.js';
+import { CASAS } from '../docs/tabuleiro.js';
 
 const zero = { rng: () => 0, agora: 0 };
 const dados = (...d) => ({ rng: () => d.shift() - 1, agora: 0 });

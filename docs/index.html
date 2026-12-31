@@ -2,35 +2,66 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c2350">
 <meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.lhr.life https://*.app.github.dev; style-src 'self' 'unsafe-inline'; base-uri 'none'">
 <title>Rua Sete</title>
 <link rel="icon" href="icone.svg">
-<style>
-body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: start; gap: 18px; padding: 24px; box-sizing: border-box; background: linear-gradient(#1c2350, #6a3f86 45%, #e8717b 78%, #ffb765); color: #fff; font: 1.1rem/1.45 "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif; }
-h1 { margin: 0; font: 700 clamp(4rem, 18vw, 9rem)/.9 "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; color: #ffc53d; }
-p { margin: 0; max-width: 34ch; }
-a { background: #ffc53d; color: #1a1f42; font-weight: 700; padding: 14px 24px; border-radius: 8px; text-decoration: none; }
-a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-</style>
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<h1>Rua Sete</h1>
-<p id="texto">Procurando a mesa…</p>
-<a id="entrar" hidden>Entrar no jogo</a>
-<script>
-// Chave deste aparelho: fica guardada aqui, porque este endereço nunca muda.
-let chave = localStorage.getItem('rua-sete-chave');
-if (!chave) {
-  chave = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-  localStorage.setItem('rua-sete-chave', chave);
-}
-fetch('endereco.json', { cache: 'no-store' }).then((r) => r.json()).then(({ url }) => {
-  const aberto = /^https:\/\/[\w-]+(-3000\.app\.github\.dev|(\.[\w-]+)*\.lhr\.life)\/?$/.test(url);
-  if (aberto) location.replace(`${url.replace(/\/$/, '')}/#chave=${chave}`);
-  document.getElementById('texto').textContent = aberto ? 'Abrindo o jogo…' : 'A mesa ainda não foi montada. Volte na hora combinada.';
-  const a = document.getElementById('entrar'); a.hidden = !aberto; if (aberto) a.href = url;
-}).catch(() => { document.getElementById('texto').textContent = 'Não deu para achar a mesa. Recarregue a página.'; });
-</script>
+<section id="entrada" hidden>
+  <h1 class="marca">Rua Sete</h1>
+  <p>Procurando a mesa…</p>
+  <div id="nomes"></div>
+</section>
+
+<div id="jogo" hidden>
+  <header>
+    <strong class="marca">Rua Sete</strong>
+    <div id="zoom" role="group" aria-label="Zoom do tabuleiro">
+      <button data-zoom="menos" aria-label="Diminuir zoom">−</button>
+      <button data-zoom="ajustar" aria-label="Ver o tabuleiro inteiro"><span id="quanto">100%</span></button>
+      <button data-zoom="mais" aria-label="Aumentar zoom">+</button>
+      <button data-zoom="seguir" aria-pressed="false">Seguir peão</button>
+      <button data-zoom="cheia">Tela cheia</button>
+    </div>
+    <span id="rede" role="status"></span>
+    <button id="ver-modo" class="leve"></button>
+    <button id="ver-extrato" class="leve">Extrato</button>
+    <button id="ver-admin" class="leve" hidden>Administrar</button>
+  </header>
+  <main>
+    <section id="mesa" aria-label="Tabuleiro">
+      <div id="camera">
+        <div id="tabuleiro">
+          <div id="centro">
+            <div id="cena" aria-hidden="true"></div>
+            <strong class="marca" aria-hidden="true">Rua Sete</strong>
+            <p id="situacao" class="fala" aria-live="polite"></p>
+            <div id="dados" aria-hidden="true"></div>
+          </div>
+          <div id="peoes" aria-hidden="true"></div>
+          <div id="palco"></div>
+        </div>
+      </div>
+    </section>
+    <section id="eu" aria-label="Você"></section>
+    <section id="acoes" aria-label="Sua jogada"></section>
+    <section id="jogadores" aria-label="Jogadores"></section>
+    <section id="posses" aria-label="Suas propriedades"></section>
+  </main>
+  <nav id="abas" aria-label="Controle">
+    <button data-aba="jogar">Jogar</button>
+    <button data-aba="posses">Minhas casas</button>
+    <button data-aba="jogadores">Jogadores</button>
+  </nav>
+</div>
+<div id="palco-controle"></div>
+<dialog id="janela"><button class="fechar" aria-label="Fechar">×</button><div id="conteudo"></div></dialog>
+<div id="aviso" role="alert"></div>
+<div id="voo" aria-hidden="true"></div>
+<script type="module" src="app.js"></script>
 </body>
 </html>
