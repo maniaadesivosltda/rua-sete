@@ -32,8 +32,6 @@ const EFEITOS = {
   obra: (t) => { for (let i = 0; i < 3; i++) { madeira(t + i * 0.15, 520, 0.34); tom(t + i * 0.15, 2300, { dura: 0.07, pico: 0.05, tipo: 'square' }); } },
   hotel: (t) => { EFEITOS.obra(t); [72, 76, 79, 84].forEach((n, i) => sino(t + 0.5 + i * 0.09, n, 0.14, 0.9)); },
   detido: (t) => { chiado(t, { dura: 0.35, pico: 0.3, f: 420, q: 2 }); tom(t, 150, { dura: 0.5, pico: 0.3, tipo: 'sawtooth', para: 62 }); tom(t + 0.32, 1250, { dura: 0.35, pico: 0.07, tipo: 'square', para: 1100 }); },
-  lance: (t) => { madeira(t, 380, 0.3); sino(t + 0.05, 84, 0.07, 0.3); },
-  martelo: (t) => { madeira(t, 250, 0.5); madeira(t + 0.2, 230, 0.5); },
   troca: (t) => { [[72, 76], [79, 84]].forEach((par, i) => par.forEach((n) => sino(t + i * 0.16, n, 0.1, 0.6))); },
   vez: (t) => { sino(t, 76, 0.15, 0.5); sino(t + 0.13, 83, 0.17, 0.9); },
   falencia: (t) => [62, 61, 60, 55].forEach((n, i) => tom(t + i * 0.27, hz(n), { dura: i === 3 ? 0.9 : 0.25, pico: 0.17, tipo: 'sawtooth', sobe: 0.03, para: hz(n) * (i === 3 ? 0.9 : 1) })),

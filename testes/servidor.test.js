@@ -139,12 +139,6 @@ test('liberar nomes: Miguel solta os outros; o dele só pelo comando', async (t)
 // Robô simples: joga pela pessoa usando só a sessão dela.
 async function passo(g, e) {
   const dono = (i) => e.props[i]?.dono;
-  if (e.leilao) {
-    const l = e.leilao;
-    const j = e.jogadores.find((x) => !x.falido && x.nome !== l.de && !l.passaram.includes(x.nome));
-    const teto = Math.min(CASAS[l.pos].preco, j.saldo - 200);
-    return l.lance + 20 <= teto ? g[j.nome].jogar('lance', { valor: l.lance + 20 }) : g[j.nome].jogar('passar');
-  }
   if (e.dividas.length) {
     const d = e.dividas[0]; const j = e.jogadores.find((x) => x.nome === d.de); const p = g[d.de];
     if (j.saldo >= d.valor) return p.jogar('pagar');
@@ -156,7 +150,7 @@ async function passo(g, e) {
   }
   if (e.trocas.length) return g[e.trocas[0].para].jogar('responderTroca', { troca: e.trocas[0].id, aceitar: true });
   const j = e.jogadores[e.vez]; const p = g[j.nome];
-  if (e.fase === 'comprar') return p.jogar(j.saldo >= CASAS[j.pos].preco ? 'comprar' : 'leiloar');
+  if (e.fase === 'comprar') return p.jogar(j.saldo >= CASAS[j.pos].preco ? 'comprar' : 'recusar');
   if (e.fase === 'rolar') return p.jogar('rolar');
   for (const grupo of Object.keys(GRUPOS)) {
     const ps = doGrupo(grupo); const meus = ps.filter((i) => dono(i) === j.nome);
@@ -189,7 +183,7 @@ test('7 sessões vão da entrada à vitória vendo o mesmo estado, com queda e r
     assert.equal(r.status, 200, r.erro);
     e = await g.Miguel.estado();
     assert.ok(e.jogadores.every((j) => j.saldo >= 0));
-    if (e.leilao) vistos.add('leilão'); if (e.dividas.length) vistos.add('dívida'); if (e.trocas.length) vistos.add('troca');
+    if (e.dividas.length) vistos.add('dívida'); if (e.trocas.length) vistos.add('troca');
     if (n % 25 === 0) await iguais();
     if (n === 60) { g.Carol.desligar(); await g.Carol.ouvir(); await iguais(); }
     if (n === 90) {

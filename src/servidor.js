@@ -4,7 +4,7 @@ import { randomInt, createHash } from 'node:crypto';
 import { createGzip, constants } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { abrir, transacao } from './banco.js';
-import { jogar, administrar, vencerPrazo, Recusa, SEM_VERSAO } from '../docs/motor.js';
+import { jogar, administrar, Recusa, SEM_VERSAO } from '../docs/motor.js';
 import { NOMES, ADMIN } from '../docs/tabuleiro.js';
 
 // O site é estático e mora em docs/, para o GitHub Pages. Este servidor também o entrega, para rodar no próprio PC.
@@ -64,7 +64,7 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       q.lancar.run(estado.partida, relogio(), e.de, e.para, e.valor, e.motivo, e.saldoDe ?? null, e.saldoPara ?? null);
     return eventos;
   };
-  const ctx = () => ({ rng, agora: relogio() });
+  const ctx = () => ({ rng });
 
   // Uma jogada inteira por transação. O mesmo id nunca vale duas vezes.
   const umaVez = (nome, id, fn) => {
@@ -180,8 +180,6 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
   let batida = 0;
   const timer = setInterval(() => {
     try {
-      const eventos = transacao(db, () => { const r = vencerPrazo(ler(), ctx()); return r && salvar(r); });
-      if (eventos) avisar(eventos);
       if (++batida % 10 === 0) { conferir(); for (const c of conexoes) enviar(c, 'ping', {}); }
     } catch (erro) { console.error(erro); }
   }, 500);

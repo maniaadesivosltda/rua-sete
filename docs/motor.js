@@ -8,18 +8,17 @@ const inteiro = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max
 export const doGrupo = (grupo) => CASAS.flatMap((c, i) => (c.grupo === grupo ? [i] : []));
 const compravel = (pos) => CASAS[pos]?.preco > 0;
 export const valorHipoteca = (pos) => CASAS[pos].preco / 2;
-export const custoQuitar = (pos) => Math.ceil(valorHipoteca(pos) * 1.1);
+export const custoQuitar = (pos) => valorHipoteca(pos) * 6 / 5;
+
+// Companhia cobra os dados vezes a taxa; quem tem todas cobra o dobro.
+export const taxaAtual = (e, pos) => CASAS[pos].taxa * (CASAS.every((c, i) => !c.taxa || (e.props[i] && e.props[i].dono === e.props[pos]?.dono)) ? 2 : 1);
 
 export function calcularAluguel(e, pos, somaDados) {
   const casa = CASAS[pos];
   const p = e.props[pos];
   if (!p || p.hipotecada) return 0;
-  const doDono = (filtro) => Object.keys(e.props).filter((i) => e.props[i].dono === p.dono && filtro(CASAS[i])).length;
-  if (casa.tipo === 'transporte') return 25 * 2 ** (doDono((c) => c.tipo === 'transporte') - 1);
-  if (casa.tipo === 'servico') return somaDados * (doDono((c) => c.tipo === 'servico') === 2 ? 10 : 4);
-  if (p.casas) return casa.aluguel[p.casas];
-  const completo = doGrupo(casa.grupo).every((i) => e.props[i]?.dono === p.dono);
-  return casa.aluguel[0] * (completo ? 2 : 1);
+  if (casa.taxa) return somaDados * taxaAtual(e, pos);
+  return casa.aluguel[p.casas];
 }
 
 export function patrimonio(e, nome) {
@@ -35,8 +34,8 @@ const embaralhar = (lista, rng) => {
 };
 
 class Mesa {
-  constructor(estado, rng, agora) {
-    this.e = structuredClone(estado); this.rng = rng; this.agora = agora; this.eventos = [];
+  constructor(estado, rng) {
+    this.e = structuredClone(estado); this.rng = rng; this.eventos = [];
   }
   ev(t, dados = {}) { this.eventos.push({ t, ...dados }); }
   j(nome) { return this.e.jogadores.find((x) => x.nome === nome); }
@@ -77,6 +76,7 @@ class Mesa {
     e.fase = e.rolarDeNovo ? 'rolar' : 'fim';
     if (casa.tipo === 'va-detencao') return this.prender(j);
     if (casa.tipo === 'imposto') return this.cobrar(j.nome, null, casa.valor, casa.nome);
+    if (casa.tipo === 'restituicao') return this.dinheiro(null, j.nome, casa.valor, casa.nome);
     if (casa.tipo === 'carta') return this.carta(j, casa.baralho);
     if (!compravel(j.pos)) return;
     const p = e.props[j.pos];
@@ -116,29 +116,6 @@ class Mesa {
     this.e.baralhos[baralho].push(CARTAS[baralho].findIndex((c) => c.livre));
   }
 
-  // Abre o próximo leilão da fila, quando ninguém deve nada.
-  arrumar() {
-    const { e } = this;
-    if (e.status !== 'ativa' || e.dividas.length || e.leilao || !e.filaLeilao.length) return;
-    const pos = e.filaLeilao.shift();
-    e.trocas = [];
-    e.leilao = { pos, lance: 0, de: null, passaram: [], prazo: this.agora + REGRAS.leilaoMs };
-    this.ev('leilao', { pos });
-  }
-  fecharLeilao() {
-    const { pos, lance, de } = this.e.leilao;
-    this.e.leilao = null;
-    this.ev('arremate', { pos, quem: de, valor: lance });
-    if (de) {
-      this.e.props[pos] = { dono: de, casas: 0, hipotecada: false };
-      this.cobrar(de, null, lance, `Leilão: ${CASAS[pos].nome}`);
-    }
-  }
-  leilaoAcabou() {
-    const l = this.e.leilao;
-    return this.vivos.every((j) => j.nome === l.de || l.passaram.includes(j.nome));
-  }
-
   falir(j) {
     const { e } = this;
     const credor = e.dividas.find((d) => d.de === j.nome).para;
@@ -147,7 +124,10 @@ class Mesa {
       const p = e.props[i];
       if (p.casas) this.dinheiro(null, j.nome, (p.casas * GRUPOS[CASAS[i].grupo].obra) / 2, `Venda de obras: ${CASAS[i].nome}`);
       p.casas = 0;
-      if (credor) p.dono = credor; else { delete e.props[i]; e.filaLeilao.push(Number(i)); }
+      if (credor && !p.hipotecada) { p.dono = credor; continue; }
+      // O banco fica com a hipotecada e repassa ao credor o que ela ainda vale.
+      delete e.props[i];
+      if (credor) this.dinheiro(null, credor, CASAS[i].preco - custoQuitar(i), `Venda ao banco: ${CASAS[i].nome}`);
     }
     this.dinheiro(j.nome, credor, j.saldo, 'Falência');
     for (const c of j.cartas) if (credor) this.j(credor).cartas.push(c); else this.devolverCartaLivre(c);
@@ -156,7 +136,7 @@ class Mesa {
     e.trocas = e.trocas.filter((t) => t.de !== j.nome && t.para !== j.nome);
     this.ev('falencia', { quem: j.nome, credor });
     if (this.vivos.length === 1) {
-      Object.assign(e, { status: 'encerrada', fase: 'fim', vencedor: this.vivos[0].nome, dividas: [], filaLeilao: [], leilao: null, trocas: [] });
+      Object.assign(e, { status: 'encerrada', fase: 'fim', vencedor: this.vivos[0].nome, dividas: [], trocas: [] });
       this.ev('vitoria', { quem: e.vencedor });
     } else if (this.atual === j) this.proximaVez();
   }
@@ -175,6 +155,8 @@ class Mesa {
   validarTroca(t) {
     this.validarLado(t.de, t.dou);
     this.validarLado(t.para, t.quero);
+    for (const [lado, volta] of [[t.dou, t.quero], [t.quero, t.dou]])
+      exigir(!lado.dinheiro || volta.props.length || volta.cartas, 'Não vale dar nem emprestar dinheiro. Peça algo em troca.');
     for (const [nome, lado] of [[t.de, t.dou], [t.para, t.quero]])
       exigir(!lado.dinheiro || !this.e.dividas.some((d) => d.de === nome), 'Quem está devendo não pode dar dinheiro.');
   }
@@ -200,13 +182,6 @@ const ACOES = {
     e.rolarDeNovo = dupla;
     m.andar(j, d[0] + d[1]);
   },
-  fianca(m, j) {
-    exigir(m.e.fase === 'rolar' && j.preso, 'Você não está na Detenção.');
-    exigir(j.saldo >= REGRAS.fianca, 'Saldo insuficiente para a fiança.');
-    m.dinheiro(j.nome, null, REGRAS.fianca, 'Fiança');
-    j.preso = 0;
-    m.ev('solto', { quem: j.nome });
-  },
   usarCarta(m, j) {
     exigir(m.e.fase === 'rolar' && j.preso, 'Você não está na Detenção.');
     exigir(j.cartas.length, 'Você não tem carta de saída.');
@@ -218,16 +193,15 @@ const ACOES = {
     const { e } = m;
     exigir(e.fase === 'comprar', 'Não há nada para comprar agora.');
     const casa = CASAS[j.pos];
-    exigir(j.saldo >= casa.preco, 'Saldo insuficiente. Hipoteque algo ou mande a leilão.');
+    exigir(j.saldo >= casa.preco, 'Saldo insuficiente. Hipoteque algo ou não compre.');
     m.dinheiro(j.nome, null, casa.preco, `Compra: ${casa.nome}`);
     e.props[j.pos] = { dono: j.nome, casas: 0, hipotecada: false };
     m.ev('compra', { quem: j.nome, pos: j.pos });
     e.fase = e.rolarDeNovo ? 'rolar' : 'fim';
   },
-  leiloar(m, j) {
+  recusar(m) {
     const { e } = m;
-    exigir(e.fase === 'comprar', 'Não há nada para leiloar agora.');
-    e.filaLeilao.push(j.pos);
+    exigir(e.fase === 'comprar', 'Não há nada para recusar agora.');
     e.fase = e.rolarDeNovo ? 'rolar' : 'fim';
   },
   construir(m, j, { pos }) {
@@ -239,6 +213,7 @@ const ACOES = {
     const p = m.e.props[pos];
     exigir(p.casas < 5, 'Já tem hotel aqui.');
     exigir(p.casas === Math.min(...ps.map((x) => x.casas)), 'Construa por igual no grupo.');
+    exigir(Object.values(m.e.props).reduce((s, x) => s + x.casas, 0) < REGRAS.pecas, 'Acabaram as casas do banco. Espere alguém vender.');
     const { obra } = GRUPOS[grupo];
     exigir(j.saldo >= obra, 'Saldo insuficiente.');
     m.dinheiro(j.nome, null, obra, `Obra: ${CASAS[pos].nome}`);
@@ -266,6 +241,14 @@ const ACOES = {
     p.hipotecada = true;
     m.dinheiro(null, j.nome, valorHipoteca(pos), `Hipoteca: ${CASAS[pos].nome}`);
   },
+  venderBanco(m, j, { pos }) {
+    const p = m.e.props[pos];
+    exigir(m.e.dividas.some((d) => d.de === j.nome), 'O banco só compra de quem está devendo.');
+    exigir(p?.dono === j.nome && !p.hipotecada, 'Não dá para vender esta propriedade ao banco.');
+    exigir(!CASAS[pos].grupo || doGrupo(CASAS[pos].grupo).every((i) => !m.e.props[i]?.casas), 'Venda as obras do grupo primeiro.');
+    delete m.e.props[pos];
+    m.dinheiro(null, j.nome, CASAS[pos].preco, `Venda ao banco: ${CASAS[pos].nome}`);
+  },
   quitar(m, j, { pos }) {
     const p = m.e.props[pos];
     exigir(p?.dono === j.nome && p.hipotecada, 'Esta propriedade não está hipotecada por você.');
@@ -284,25 +267,6 @@ const ACOES = {
   falir(m, j) {
     exigir(m.e.dividas.some((d) => d.de === j.nome), 'Você não tem dívida.');
     m.falir(j);
-  },
-  lance(m, j, { valor }) {
-    const l = m.e.leilao;
-    exigir(l && m.agora < l.prazo, 'O leilão já terminou.');
-    exigir(!l.passaram.includes(j.nome), 'Você já saiu deste leilão.');
-    exigir(l.de !== j.nome, 'O maior lance já é seu.');
-    exigir(inteiro(valor, 1, 1e6) && valor > l.lance, 'O lance precisa ser maior que o atual.');
-    exigir(valor <= j.saldo, 'Saldo insuficiente.');
-    Object.assign(l, { lance: valor, de: j.nome, prazo: m.agora + REGRAS.leilaoMs });
-    m.ev('lance', { quem: j.nome, valor });
-    if (m.leilaoAcabou()) m.fecharLeilao();
-  },
-  passar(m, j) {
-    const l = m.e.leilao;
-    exigir(l, 'Não há leilão aberto.');
-    exigir(l.de !== j.nome, 'O maior lance é seu.');
-    exigir(!l.passaram.includes(j.nome), 'Você já saiu deste leilão.');
-    l.passaram.push(j.nome);
-    if (m.leilaoAcabou()) m.fecharLeilao();
   },
   proporTroca(m, j, { para, dou, quero }) {
     const o = m.j(para);
@@ -332,21 +296,19 @@ const ACOES = {
     m.ev('troca', { quem: t.de, para: t.para });
   },
 };
-const DA_VEZ = new Set(['rolar', 'fianca', 'usarCarta', 'comprar', 'leiloar', 'construir', 'encerrarVez']);
-const NO_LEILAO = new Set(['lance', 'passar']);
-// Estas não dependem da versão do estado: já trazem o próprio alvo (valor do lance, id da troca).
-export const SEM_VERSAO = new Set(['lance', 'passar', 'responderTroca']);
+const DA_VEZ = new Set(['rolar', 'usarCarta', 'comprar', 'recusar', 'construir', 'quitar', 'encerrarVez']);
+// Não depende da versão do estado: já traz o próprio alvo.
+export const SEM_VERSAO = new Set(['responderTroca']);
 
-const fechar = (m) => { m.arrumar(); m.e.versao++; return { estado: m.e, eventos: m.eventos }; };
+const fechar = (m) => { m.e.versao++; return { estado: m.e, eventos: m.eventos }; };
 
-export function jogar(estado, nome, acao, { rng, agora }) {
+export function jogar(estado, nome, acao, { rng }) {
   exigir(estado?.status === 'ativa', estado?.status === 'pausada' ? 'A partida está pausada.' : 'Não há partida em andamento.');
   exigir(Object.hasOwn(ACOES, acao?.tipo), 'Ação desconhecida.');
-  const m = new Mesa(estado, rng, agora);
+  const m = new Mesa(estado, rng);
   const j = m.j(nome);
   exigir(j && !j.falido, 'Você não está jogando esta partida.');
   const { tipo } = acao;
-  exigir(!m.e.leilao || NO_LEILAO.has(tipo), 'Espere o leilão terminar.');
   if (DA_VEZ.has(tipo)) {
     exigir(m.atual === j, 'Não é a sua vez.');
     exigir(!m.e.dividas.length, 'Há uma dívida em aberto.');
@@ -356,14 +318,7 @@ export function jogar(estado, nome, acao, { rng, agora }) {
   return fechar(m);
 }
 
-export function vencerPrazo(estado, { rng, agora }) {
-  if (estado?.status !== 'ativa' || !estado.leilao || agora < estado.leilao.prazo) return null;
-  const m = new Mesa(estado, rng, agora);
-  m.fecharLeilao();
-  return fechar(m);
-}
-
-export function administrar(estado, acao, { rng, agora }) {
+export function administrar(estado, acao, { rng }) {
   const aberta = estado && estado.status !== 'encerrada';
   if (acao.tipo === 'criar') {
     exigir(!aberta, 'Já existe uma partida. Encerre antes de criar outra.');
@@ -375,13 +330,13 @@ export function administrar(estado, acao, { rng, agora }) {
         versao: (estado?.versao ?? 0) + 1, partida: (estado?.partida ?? 0) + 1, status: 'preparada', vencedor: null,
         jogadores: embaralhar(ps, rng).map((nome) => ({ nome, saldo: REGRAS.saldoInicial, pos: 0, preso: 0, cartas: [], falido: false })),
         props: {}, vez: 0, fase: 'rolar', dados: [1, 1], duplas: 0, rolarDeNovo: false,
-        dividas: [], filaLeilao: [], leilao: null, trocas: [], seqTroca: 0,
+        dividas: [], trocas: [], seqTroca: 0,
         baralhos: Object.fromEntries(Object.entries(CARTAS).map(([k, v]) => [k, embaralhar(v.map((_, i) => i), rng)])),
       },
     };
   }
   exigir(aberta, 'Não há partida aberta.');
-  const m = new Mesa(estado, rng, agora);
+  const m = new Mesa(estado, rng);
   const { e } = m;
   if (acao.tipo === 'iniciar') {
     exigir(e.status === 'preparada', 'A partida já começou.');
@@ -390,11 +345,9 @@ export function administrar(estado, acao, { rng, agora }) {
   } else if (acao.tipo === 'pausar') {
     exigir(e.status === 'ativa', 'A partida não está em andamento.');
     e.status = 'pausada';
-    if (e.leilao) e.leilao.resta = Math.max(1000, e.leilao.prazo - agora);
   } else if (acao.tipo === 'retomar') {
     exigir(e.status === 'pausada', 'A partida não está pausada.');
     e.status = 'ativa';
-    if (e.leilao) { e.leilao.prazo = agora + e.leilao.resta; delete e.leilao.resta; }
   } else if (acao.tipo === 'encerrar') {
     e.status = 'encerrada';
   } else if (acao.tipo === 'corrigir') {

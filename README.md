@@ -72,15 +72,19 @@ Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.d
 - No monitor, o controle fica ao lado do tabuleiro. **Esconder controle** (ou a tecla `C`) liga e desliga; escondido, o botão fica amarelo quando a partida espera por você.
 - No celular, **Ver tabuleiro** e **Usar como controle** trocam o modo.
 
-## Regras da casa
+## Regras
 
-- Cada um começa com R$ 1.500 e ganha R$ 200 ao passar pela Largada.
-- Quem não compra manda a leilão. Cada lance reinicia 20 segundos.
-- Não há limite de casas e hotéis no banco.
-- Hipoteca paga metade do preço; quitar custa 10% a mais.
-- Propriedade hipotecada muda de dono sem taxa.
-- Quem não consegue pagar pode hipotecar, vender obras, trocar ou falir.
-- Falência para um jogador entrega tudo a ele. Falência para o banco leva os bens a leilão.
+Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preços e textos próprios.
+
+- Cada um começa com R$ 2.500 e ganha R$ 200 ao passar pela Largada: a mesma proporção de 25.000 e 2.000 do manual.
+- Quem cai em propriedade vaga compra ou não compra. Sem compra, ela continua vaga.
+- O aluguel é o do título; ter a cor inteira só libera construir, por igual, até 4 casas e um hotel. O banco tem 80 peças.
+- São 6 companhias: cobram os dados vezes a taxa (R$ 50 os transportes, R$ 40 os serviços), e o dobro de quem tem as 6. As taxas não estão no manual.
+- Hipoteca paga metade do preço; recuperar custa 20% a mais, só na própria vez.
+- Detenção: sai com dupla, com carta, ou pagando R$ 50 depois da 3ª tentativa sem dupla.
+- Quem deve pode vender obras pela metade, hipotecar, negociar ou vender a propriedade ao banco pelo preço do tabuleiro.
+- Não vale dar nem emprestar dinheiro: troca com dinheiro precisa de propriedade ou carta em volta.
+- Falência: o credor fica com o dinheiro e as propriedades livres; as hipotecadas voltam ao banco, que repassa o que ainda valem. Se a dívida é com o banco, tudo volta a ficar vago.
 - Vence quem sobrar. Se Miguel encerrar antes, aparece a lista por patrimônio.
 
 ## Código

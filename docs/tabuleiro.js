@@ -1,7 +1,7 @@
 // Dados do tabuleiro. Alguns nomes são lugares que a turma conhece.
 export const NOMES = ['Miguel', 'Bruno', 'Carol', 'Douglas', 'Maressa', 'Daniel', 'Geovana'];
 export const ADMIN = 'Miguel';
-export const REGRAS = { saldoInicial: 1500, bonus: 200, fianca: 50, detencao: 10, leilaoMs: 20000 };
+export const REGRAS = { saldoInicial: 2500, bonus: 200, fianca: 50, detencao: 10, pecas: 80 };
 
 export const GRUPOS = {
   telha: { nome: 'Becos', obra: 50 },
@@ -18,8 +18,8 @@ const rua = (nome, grupo, preco, base) => ({
   tipo: 'rua', nome, grupo, preco,
   aluguel: [1, 5, 15, 38, 50, 62].map((m, i) => (i ? Math.round((base * m) / 5) * 5 : base)),
 });
-const transporte = (nome) => ({ tipo: 'transporte', nome, preco: 200 });
-const servico = (nome) => ({ tipo: 'servico', nome, preco: 150 });
+const transporte = (nome) => ({ tipo: 'transporte', nome, preco: 200, taxa: 50 });
+const servico = (nome) => ({ tipo: 'servico', nome, preco: 150, taxa: 40 });
 const carta = (baralho, icone) => ({ tipo: 'carta', nome: baralho === 'correio' ? 'Correio' : 'Fofoca', baralho, icone });
 
 export const CASAS = [
@@ -27,7 +27,7 @@ export const CASAS = [
   rua('Beco do Varal', 'telha', 60, 4),
   carta('fofoca', 'speech-balloon'),
   rua('Beco da Goiaba', 'telha', 70, 5),
-  { tipo: 'imposto', nome: 'Imposto do 9 Dedos', valor: 180 },
+  { tipo: 'imposto', nome: 'Imposto do 9 Dedos', valor: 200 },
   transporte('Bonde'),
   rua('Rua da Gangorra', 'ceu', 100, 7),
   carta('correio', 'envelope'),
@@ -61,7 +61,7 @@ export const CASAS = [
   transporte('Teleférico'),
   carta('correio', 'postbox'),
   rua('Outback', 'roxo', 350, 35),
-  { tipo: 'imposto', nome: 'Taxa do Prédio', valor: 100 },
+  { tipo: 'restituicao', nome: 'Restituição do Imposto', valor: 200 },
   rua('Iatu Power Shopping', 'roxo', 400, 45),
 ];
 
@@ -79,6 +79,10 @@ export const CARTAS = {
     { texto: 'Multa por estacionar em cima da calçada.', valor: -40 },
     { texto: 'Vistoria nas obras: 25 por casa e 100 por hotel.', reparo: [25, 100] },
     { texto: 'Você perdeu a aposta do bolão. Pague 25 a cada um.', cada: -25 },
+    { texto: 'Chegou o décimo terceiro.', valor: 100 },
+    { texto: 'O boleto do condomínio venceu ontem.', valor: -50 },
+    { texto: 'Venderam sua bicicleta velha pela internet.', valor: 45 },
+    { texto: 'Conta de luz com bandeira vermelha.', valor: -30 },
   ],
   fofoca: [
     { texto: 'Dizem que você volta para a Largada hoje.', ir: 0 },
@@ -93,5 +97,9 @@ export const CARTAS = {
     { texto: 'A rifa da escola era sua.', valor: 200 },
     { texto: 'Pintura das fachadas: 40 por casa e 115 por hotel.', reparo: [40, 115] },
     { texto: 'Vaquinha para o som da festa.', valor: -50 },
+    { texto: 'Seu time ganhou e o bolão também.', valor: 100 },
+    { texto: 'Bateu o carro na garagem.', valor: -100 },
+    { texto: 'Lavou o carro do vizinho e ganhou um trocado.', valor: 25 },
+    { texto: 'Derrubou o bolo do casamento. Compre outro.', valor: -45 },
   ],
 };
