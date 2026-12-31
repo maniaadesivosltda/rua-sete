@@ -96,6 +96,11 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
   async function atender(req, res) {
     const rota = `${req.method} ${new URL(req.url, 'http://x').pathname}`;
     const arquivo = rota === 'GET /' ? 'index.html' : rota.slice(5);
+    // Quem abrir o endereço do túnel vai para a página do grupo, que é rápida e não muda.
+    if (req.method === 'GET' && /\.lhr\.life$/.test(req.headers['x-forwarded-host'] ?? req.headers.host)) {
+      res.writeHead(302, { Location: `${PAGINA}/rua-sete/?v=${Date.now()}` });
+      return res.end();
+    }
     if (req.method === 'GET' && ARQUIVOS.has(arquivo)) {
       const dados = await readFile(new URL(`../docs/${arquivo}`, import.meta.url));
       res.writeHead(200, { ...SEGURANCA, 'Content-Type': `${TIPOS[arquivo.split('.')[1]]}; charset=utf-8` });
