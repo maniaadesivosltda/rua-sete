@@ -38,13 +38,13 @@ function tunel(n) {
   // Sem chaves pessoais: o serviço aceita conexão anônima.
   const p = ssh[n] = spawn('ssh', ['-T', '-o', 'PubkeyAuthentication=no', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=dados/hosts-conhecidos',
     '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=2', '-o', 'ExitOnForwardFailure=yes', '-R', `80:127.0.0.1:${PORTA}`, 'nokey@localhost.run'], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
-  let resto = '';
+  let resto = ''; let repetido = false; // endereço igual ao do outro túnel não protege: fecha e pede outro
   p.stdout.on('data', (pedaco) => {
     const linhas = (resto + pedaco).split('\n'); resto = linhas.pop();
-    for (const l of linhas) { const url = /https:\/\/[\w-]+(?:\.[\w-]+)*\.lhr\.life\b/.exec(l)?.[0]; if (url) mudou(n, url); }
+    for (const l of linhas) { const url = /https:\/\/[\w-]+(?:\.[\w-]+)*\.lhr\.life\b/.exec(l)?.[0]; if (url && url === tuneis[1 - n]) { repetido = true; p.kill(); } else if (url) mudou(n, url); }
   });
   p.on('error', (erro) => console.error(erro.message));
-  p.on('close', () => { if (!saindo) { mudou(n, null); setTimeout(() => tunel(n), 3000); } });
+  p.on('close', () => { if (!saindo) { mudou(n, null); setTimeout(() => tunel(n), repetido ? 10000 : 3000); } });
 }
 process.on('SIGINT', async () => { saindo = true; ssh.forEach((p) => p?.kill()); tuneis.fill(null); try { await publicar(); } finally { process.exit(); } });
 
