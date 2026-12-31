@@ -15,12 +15,13 @@ const ARQUIVOS = {
   '/tabuleiro.js': ['./tabuleiro.js', 'text/javascript'],
 };
 const SEGURANCA = {
-  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; connect-src 'self' https://maniaadesivosltda.github.io; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
 };
 const resumo = (chave) => createHash('sha256').update(chave).digest('hex');
+const CHAVE = /^[\w-]{43}$/;
 class Falha extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
 export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false, banco, rng = (n) => randomInt(n), relogio = Date.now, log = console.log } = {}) {
@@ -111,16 +112,26 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false,
     const nome = quem(req);
     if (rota === 'GET /api/entrada') return json(res, 200, { eu: nome ?? null, ocupados: q.ocupados.all().map((x) => x.nome) });
 
+    const cookie = (chave) => ({ 'Set-Cookie': `sessao=${chave}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${sempreHttps || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}` });
+
+    // O endereço do túnel muda e leva o cookie junto. A página do grupo guarda a chave do aparelho e a devolve aqui.
+    if (rota === 'POST /api/retomar') {
+      const { chave } = await corpo(req);
+      if (nome) return json(res, 200, { ok: true });
+      if (!CHAVE.test(chave) || !q.sessao.get(resumo(chave))) throw new Falha(401, 'Escolha seu nome para entrar.');
+      return json(res, 200, { ok: true }, cookie(chave));
+    }
+
     if (rota === 'POST /api/entrar') {
-      const { nome: pedido } = await corpo(req);
+      const { nome: pedido, chave: doAparelho } = await corpo(req);
       if (!NOMES.includes(pedido)) throw new Falha(400, 'Nome desconhecido.');
       if (nome === pedido) return json(res, 200, { ok: true });
       if (nome) throw new Falha(409, `Este aparelho já entrou como ${nome}.`);
-      const chave = randomBytes(32).toString('base64url');
+      const chave = CHAVE.test(doAparelho) ? doAparelho : randomBytes(32).toString('base64url');
+      if (q.sessao.get(resumo(chave))) throw new Falha(409, 'Este aparelho já entrou. Recarregue a página.');
       // A chave primária do banco garante um só dono, mesmo com cliques simultâneos.
       if (!q.entrar.run(pedido, resumo(chave)).changes) throw new Falha(409, 'Este nome acabou de ser ocupado.');
-      const seguro = sempreHttps || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-      json(res, 200, { ok: true }, { 'Set-Cookie': `sessao=${chave}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${seguro}` });
+      json(res, 200, { ok: true }, cookie(chave));
       log(`${pedido} entrou`);
       return avisar([]);
     }

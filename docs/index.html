@@ -19,9 +19,15 @@ a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 <p id="texto">Procurando a mesa…</p>
 <a id="entrar" hidden>Entrar no jogo</a>
 <script>
+// Chave deste aparelho: fica guardada aqui, porque este endereço nunca muda.
+let chave = localStorage.getItem('rua-sete-chave');
+if (!chave) {
+  chave = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  localStorage.setItem('rua-sete-chave', chave);
+}
 fetch('endereco.json', { cache: 'no-store' }).then((r) => r.json()).then(({ url }) => {
   const aberto = /^https:\/\/[\w-]+(-3000\.app\.github\.dev|(\.[\w-]+)*\.lhr\.life)\/?$/.test(url);
-  if (aberto) location.replace(url);
+  if (aberto) location.replace(`${url.replace(/\/$/, '')}/#chave=${chave}`);
   document.getElementById('texto').textContent = aberto ? 'Abrindo o jogo…' : 'A mesa ainda não foi montada. Volte na hora combinada.';
   const a = document.getElementById('entrar'); a.hidden = !aberto; if (aberto) a.href = url;
 }).catch(() => { document.getElementById('texto').textContent = 'Não deu para achar a mesa. Recarregue a página.'; });

@@ -72,6 +72,19 @@ test('dois aparelhos no mesmo nome ao mesmo tempo: só um entra', async (t) => {
   assert.equal((await dono.pedir('/api/entrada')).eu, 'Carol');
 });
 
+test('endereço novo: a chave do aparelho recupera o nome, e só o dela', async (t) => {
+  const a = await ambiente(t);
+  const chave = 'k'.repeat(43);
+  assert.equal((await a.aparelho().pedir('/api/entrar', { nome: 'Carol', chave })).status, 200);
+  const novo = a.aparelho();
+  assert.equal((await novo.pedir('/api/retomar', { chave: 'x'.repeat(43) })).status, 401);
+  assert.equal((await novo.pedir('/api/retomar', { chave: 'Carol' })).status, 401);
+  assert.equal((await novo.pedir('/api/entrada')).eu, null);
+  assert.equal((await a.aparelho().pedir('/api/entrar', { nome: 'Bruno', chave })).status, 409);
+  assert.equal((await novo.pedir('/api/retomar', { chave })).status, 200);
+  assert.equal((await novo.pedir('/api/entrada')).eu, 'Carol');
+});
+
 test('jogador comum não usa poderes do Miguel, não mexe em saldo e não joga fora da vez', async (t) => {
   const a = await ambiente(t);
   const g = await a.grupo(['Miguel', 'Bruno', 'Carol']);

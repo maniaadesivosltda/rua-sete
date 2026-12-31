@@ -80,11 +80,18 @@ function conectar() {
   fonte.addEventListener('ping', sinal);
   fonte.addEventListener('sair', () => entrada('Seu nome foi liberado. Escolha de novo para entrar.'));
 }
+const PAGINA = 'https://maniaadesivosltda.github.io/rua-sete/';
+// O endereço do túnel mudou? Volta para a página do grupo, que leva ao endereço novo com o mesmo nome.
+async function procurarMesa() {
+  if (!location.hostname.endsWith('.lhr.life')) return;
+  const r = await fetch(`${PAGINA}endereco.json?t=${Date.now()}`, { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
+  if (r?.url && new URL(r.url).origin !== location.origin) location.replace(PAGINA);
+}
 setInterval(async () => {
   if (!eu || Date.now() - ultimoSinal < 12000) return;
   $('#rede').textContent = 'Reconectando…';
   try { receber(await pedir('/api/estado')); if (fonte?.readyState === 2 || Date.now() - ultimoSinal > 30000) { ultimoSinal = Date.now() - 12000; conectar(); } }
-  catch (erro) { if (erro.status === 401) entrada(); }
+  catch (erro) { if (erro.status === 401) entrada(); else procurarMesa(); }
 }, 4000);
 
 let relogioAviso;
@@ -103,7 +110,7 @@ async function entrada(msg) {
   await verNomes();
 }
 async function verNomes() {
-  let r; try { r = await pedir('/api/entrada'); } catch { return avisar('Sem conexão com o servidor.'); }
+  let r; try { r = await pedir('/api/entrada'); } catch { procurarMesa(); return avisar('Sem conexão com o servidor.'); }
   if (r.eu) return abrirJogo(r.eu);
   const html = NOMES.map((n) => { const o = r.ocupados.includes(n); return `<button class="fachada" style="${pinta(n)}" data-entrar="${n}" ${o ? 'disabled' : ''}><span>${n}</span><small>${o ? 'Ocupado' : ''}</small><u></u><i></i></button>`; }).join('');
   if ($('#nomes').dataset.html !== html) { $('#nomes').innerHTML = html; $('#nomes').dataset.html = html; }
@@ -413,7 +420,7 @@ const ABRIR = {
 };
 document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('button'); if (!el || el.disabled) return; const d = el.dataset;
-  if (d.entrar) { try { await pedir('/api/entrar', { nome: d.entrar }); abrirJogo(d.entrar); } catch (erro) { avisar(erro.message); verNomes(); } }
+  if (d.entrar) { try { await pedir('/api/entrar', { nome: d.entrar, chave: sessionStorage.getItem('chave') ?? undefined }); abrirJogo(d.entrar); } catch (erro) { avisar(erro.message); verNomes(); } }
   else if (d.jogar) { const a = JSON.parse(d.jogar); const { tipo, ...resto } = a; if (await jogar(tipo, resto) && tipo === 'falir') $('#janela').close(); }
   else if (d.admin) { const { tipo, ...resto } = JSON.parse(d.admin); if (await admin(tipo, resto) && tipo !== 'liberar') $('#janela').close(); }
   else if (d.abrir) ABRIR[d.abrir]();
@@ -543,4 +550,9 @@ const animar = (ev) => (modo() === 'mesa' ? ANIMA : CONTROLE)[ev.t]?.(ev);
 
 montarTabuleiro();
 ligarCamera();
+const recebida = /^#chave=([\w-]{43})$/.exec(location.hash)?.[1];
+if (recebida) {
+  sessionStorage.setItem('chave', recebida); history.replaceState(null, '', '/');
+  await pedir('/api/retomar', { chave: recebida }).catch(() => {});
+}
 entrada();

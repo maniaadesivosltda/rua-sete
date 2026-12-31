@@ -27,7 +27,7 @@ O comando liga o jogo, abre um endereço público pelo túnel gratuito [localhos
 
 - **Miguel deve entrar antes de divulgar o link.** Não há senha.
 - O PC precisa ficar ligado, sem dormir.
-- O endereço grátis muda de tempos em tempos. A partida continua salva, mas todos perdem o nome: libere Miguel com `npm run liberar-miguel`, e ele libera os outros.
+- O endereço grátis muda de tempos em tempos. Quem entrou pela página do grupo volta sozinho, com o mesmo nome, em cerca de 1 minuto. Por isso, divulgue sempre a página do grupo, nunca o endereço do túnel.
 - Ctrl+C desliga tudo e fecha a página.
 
 ## Publicar pelo Codespaces
