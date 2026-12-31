@@ -1,4 +1,4 @@
-// Dados do tabuleiro. Nomes, textos e valores de aluguel são originais.
+// Dados do tabuleiro. Alguns nomes são lugares que a turma conhece.
 export const NOMES = ['Miguel', 'Bruno', 'Carol', 'Douglas', 'Maressa', 'Daniel', 'Geovana'];
 export const ADMIN = 'Miguel';
 export const REGRAS = { saldoInicial: 1500, bonus: 200, fianca: 50, detencao: 10, leilaoMs: 20000 };
@@ -10,8 +10,8 @@ export const GRUPOS = {
   laranja: { nome: 'Travessas', obra: 100 },
   vermelho: { nome: 'Largos', obra: 150 },
   amarelo: { nome: 'Avenidas', obra: 150 },
-  verde: { nome: 'Alamedas', obra: 200 },
-  roxo: { nome: 'Mirantes', obra: 200 },
+  verde: { nome: 'Pontos da turma', obra: 200 },
+  roxo: { nome: 'Points', obra: 200 },
 };
 
 const rua = (nome, grupo, preco, base) => ({
@@ -54,21 +54,21 @@ export const CASAS = [
   servico("Caixa-d'Água"),
   rua('Avenida da Brisa', 'amarelo', 280, 25),
   { tipo: 'va-detencao', nome: 'Vá para a Detenção' },
-  rua('Alameda do Jambo', 'verde', 300, 27),
-  rua('Alameda das Garças', 'verde', 300, 27),
+  rua('Casa do Ladico', 'verde', 300, 27),
+  rua('Leobela', 'verde', 300, 27),
   carta('fofoca'),
-  rua('Alameda do Farol', 'verde', 320, 29),
+  rua('Geraldinho', 'verde', 320, 29),
   transporte('Teleférico'),
   carta('correio'),
-  rua('Mirante do Cruzeiro', 'roxo', 350, 35),
+  rua('Outback', 'roxo', 350, 35),
   { tipo: 'imposto', nome: 'Taxa do Prédio', valor: 100 },
-  rua('Mirante da Baía', 'roxo', 400, 45),
+  rua('Iatu Power Shopping', 'roxo', 400, 45),
 ];
 
 export const CARTAS = {
   correio: [
     { texto: 'Chegou um cartão-postal da Largada. Vá até lá.', ir: 0 },
-    { texto: 'Convite para ver o pôr do sol no Mirante da Baía.', ir: 39 },
+    { texto: 'Liquidação! Corra para o Iatu Power Shopping.', ir: 39 },
     { texto: 'A feira precisa de ajuda. Vá ao Largo da Feira.', ir: 24 },
     { texto: 'Seu bilhete vale para o próximo transporte.', irProximo: 'transporte' },
     { texto: 'O carteiro errou o endereço. Volte 3 casas.', voltar: 3 },

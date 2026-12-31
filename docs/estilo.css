@@ -50,9 +50,8 @@ header button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
 .casa .arte { position: relative; flex: 0 0 54%; min-width: 0; min-height: 0; background: var(--g, #dde4fb); overflow: hidden; }
 .casa .cenario { position: absolute; inset: 5%; width: 90%; height: 90%; }
 .casa .frente { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 1%; padding: 2% 0; }
-.casa .frente:not(:empty) { background: #f3f8ee; border-top: 1px solid var(--tinta); }
-.casa .frente svg { width: 22%; } .casa .frente svg:only-child { width: 40%; }
-.casa:is(.esquerda, .direita) .frente { flex-wrap: wrap; } .casa:is(.esquerda, .direita) .frente svg { width: 33%; } .casa:is(.esquerda, .direita) .frente svg:only-child { width: 48%; }
+.casa .frente:not(:empty) { background: #f3f8eef2; border-top: 1px solid var(--tinta); }
+.casa .frente svg { width: 56%; } .casa:is(.esquerda, .direita) .frente svg { width: 86%; }
 .casa .texto { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25cqw; padding: .2cqw; }
 .casa .nome { font-size: 1.36cqw; line-height: 1.02; font-weight: 700; }
 .casa .preco { font-size: 1.3cqw; line-height: 1; font-weight: 800; color: #4b528a; }
@@ -60,7 +59,7 @@ header button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
 .casa.cima { flex-direction: column-reverse; }
 .casa.esquerda { flex-direction: row-reverse; } .casa.direita { flex-direction: row; }
 .casa.esquerda .arte, .casa.direita .arte { flex-basis: 41%; }
-.casa.esquerda .nome, .casa.direita .nome { font-size: 1.24cqw; }
+.casa.esquerda .nome, .casa.direita .nome { font-size: 1.14cqw; }
 .retrato { display: block; background: var(--g, #dde4fb); } .retrato svg { display: block; height: 100%; margin: auto; }
 .casa .dono { position: absolute; background: var(--d); }
 .casa.baixo .dono { inset: auto 0 0; height: 7%; } .casa.cima .dono { inset: 0 0 auto; height: 7%; }
@@ -118,7 +117,7 @@ header button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
 #posses .lista { display: flex; flex-wrap: wrap; gap: 8px; }
 .ficha { background: #fff; color: var(--tinta); border-left: 12px solid var(--g, #7f87b8); padding: 7px 12px; font-size: .92rem; border-radius: 8px; box-shadow: none; text-align: left; }
 .ficha small { display: block; font-weight: 500; }
-.ficha:has(.feitas) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; } .feitas { grid-area: 1 / 2 / 3 / 3; display: flex; gap: 3px; } .feitas svg { height: 24px; }
+.ficha:has(.feitas) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; } .feitas { grid-area: 1 / 2 / 3 / 3; display: flex; gap: 3px; } .feitas svg { height: 42px; }
 .ficha.hipotecada { background: #c3c7dd; }
 input, select { background: #fff; color: var(--tinta); border: 2px solid #9ba2cf; border-radius: 10px; padding: 9px; min-height: 46px; max-width: 100%; }
 
@@ -145,7 +144,7 @@ input[type=checkbox] { min-height: 0; width: 24px; height: 24px; flex: none; acc
 .placa small { display: block; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .titulo .placa h2 { text-transform: uppercase; } .titulo p { font-weight: 600; margin: 10px 8px; } .titulo table { width: calc(100% - 16px); margin: 0 8px 4px; text-align: left; }
 #conteudo .retrato { position: relative; height: 130px; padding: 8px; margin-top: 6px; border-radius: 6px; }
-.obras { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 6px; padding: 5px; background: #f3f8eee6; } #conteudo .obras svg { width: 34px; height: 30px; margin: 0; }
+.obras { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 6px; padding: 5px; background: #f3f8eee6; } #conteudo .obras svg { width: 88px; height: 76px; margin: 0; }
 .titulo td { padding: 7px 8px; } tr.atual td { background: #fff1c4; font-weight: 800; }
 .cartao .retrato { height: 120px; margin: -18px -20px 16px; padding: 8px; }
 #aviso { position: fixed; left: 50%; top: 14px; z-index: 20; transform: translate(-50%, -160%); background: #fff; color: var(--tinta); border-left: 8px solid var(--brasa); font-weight: 600; padding: 12px 16px; border-radius: 10px; width: max-content; max-width: 92vw; box-shadow: 0 8px 24px #0009; opacity: 0; pointer-events: none; transition: transform 260ms var(--ease-out), opacity 260ms var(--ease-out); }
@@ -227,7 +226,7 @@ body[data-painel=controle] #abas { display: grid; grid-template-columns: repeat(
 }
 @media (max-width: 899px) {
   #mesa:not(.perto) .casa .texto { display: none; } #mesa:not(.perto) .casa .arte { flex-basis: 100%; } #mesa:not(.perto) .casa.baixo .frente { bottom: 14%; }
-  #mesa:not(.perto) .casa:is(.esquerda, .direita) .frente svg { width: 21%; }
+  #mesa:not(.perto) .casa:is(.esquerda, .direita) .frente svg { width: 46%; }
   .casa.baixo .dono, .casa.cima .dono { height: 14%; } .casa.esquerda .dono, .casa.direita .dono { width: 14%; }
   .cartao { width: 78cqw; } #zoom [data-zoom=cheia] { display: none; }
 }

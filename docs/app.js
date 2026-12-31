@@ -1,6 +1,6 @@
 import { CASAS, GRUPOS, NOMES, ADMIN } from './tabuleiro.js';
 import { calcularAluguel, doGrupo, patrimonio, valorHipoteca, custoQuitar } from './motor.js';
-import { ilustrar, cena } from './arte.js';
+import { ilustrar, cena, construcao } from './arte.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -306,10 +306,7 @@ function pintar() {
   if ($('#janela').open && aberta) abrirCasa(Number(aberta));
   if ($('#janela').open && $('#janela').dataset.admin && !$('#conteudo').contains(document.activeElement?.closest('input,select'))) abrirAdmin();
 }
-const CASINHA = '<svg viewBox="0 0 20 20"><path d="M10 1l9 8h-2v10H3V9H1z" fill="#1fa355" stroke="#1a1f42" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-const HOTEL = '<svg viewBox="0 0 28 20"><path d="M14 1l13 7v11H1V8z" fill="#e0302d" stroke="#1a1f42" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 18v-6h6v6M4.5 10h3.5v3.5H4.5zM20 10h3.5v3.5H20z" fill="#fff"/></svg>';
-const obrasDe = (n) => (n === 5 ? HOTEL : CASINHA.repeat(n));
-const pintarObras = (i, n) => { $(`[data-casa="${i}"] .frente`).innerHTML = obrasDe(n); };
+const pintarObras = (i, n) => { $(`[data-casa="${i}"] .frente`).innerHTML = construcao(n); };
 const boneco = (n) => `<span class="peao" style="${pinta(n)}">${n.slice(0, 2)}</span>`;
 function pintarJogadores() {
   $('#jogadores').innerHTML = (estado?.jogadores ?? []).map((j, i) => {
@@ -344,7 +341,7 @@ addEventListener('resize', () => { enquadrar(cam, false); if (!animando && estad
 
 function pintarPosses() {
   const minhas = Object.keys(estado?.props ?? {}).filter((i) => estado.props[i].dono === eu);
-  $('#posses').innerHTML = !jog(eu) ? '' : `<h2>Suas propriedades</h2><div class="lista">${minhas.map((i) => `<button class="ficha ${estado.props[i].hipotecada ? 'hipotecada' : ''}" style="${cor(CASAS[i])}" data-casa-ver="${i}"><span>${esc(CASAS[i].nome)}</span><small>${estado.props[i].hipotecada ? 'Hipotecada' : CASAS[i].tipo === 'servico' ? 'Aluguel pelos dados' : `Aluguel ${reais(calcularAluguel(estado, i, 0))}`}</small>${estado.props[i].casas ? `<span class="feitas">${obrasDe(estado.props[i].casas)}</span>` : ''}</button>`).join('') || 'Nenhuma ainda. Caia em uma casa à venda para comprar.'}</div>`;
+  $('#posses').innerHTML = !jog(eu) ? '' : `<h2>Suas propriedades</h2><div class="lista">${minhas.map((i) => `<button class="ficha ${estado.props[i].hipotecada ? 'hipotecada' : ''}" style="${cor(CASAS[i])}" data-casa-ver="${i}"><span>${esc(CASAS[i].nome)}</span><small>${estado.props[i].hipotecada ? 'Hipotecada' : CASAS[i].tipo === 'servico' ? 'Aluguel pelos dados' : `Aluguel ${reais(calcularAluguel(estado, i, 0))}`}</small>${estado.props[i].casas ? `<span class="feitas">${construcao(estado.props[i].casas)}</span>` : ''}</button>`).join('') || 'Nenhuma ainda. Caia em uma casa à venda para comprar.'}</div>`;
 }
 
 const b = (acao, texto, { classe = '', desliga = false } = {}) => `<button data-jogar='${esc(JSON.stringify(acao))}' class="${classe}" ${desliga || enviando || animando ? 'disabled' : ''}>${texto}</button>`;
@@ -422,7 +419,7 @@ function abrirCasa(i) {
     if (p.hipotecada) botoes += b({ tipo: 'quitar', pos: i }, `Quitar por ${reais(custoQuitar(i))}`, { desliga: j.saldo < custoQuitar(i) });
   }
   const dono = !c.preco ? TEXTO[c.tipo] : !p ? `À venda por ${reais(c.preco)}.` : `De ${p.dono}${p.hipotecada ? ', hipotecada: não cobra aluguel' : c.tipo === 'servico' ? '' : `. Aluguel agora: ${reais(calcularAluguel(estado, i, 0))}`}.`;
-  const obras = p?.casas ? `<div class="obras" aria-label="${p.casas === 5 ? '1 hotel' : `${p.casas} casas`}">${obrasDe(p.casas)}</div>` : '';
+  const obras = p?.casas ? `<div class="obras" aria-label="${p.casas === 5 ? '1 hotel' : `${p.casas} casas`}">${construcao(p.casas)}</div>` : '';
   const vale = (n) => (p && c.tipo === 'rua' && !p.hipotecada && n === p.casas ? ' class="atual"' : '');
   abrir(`<div class="${c.preco ? 'titulo' : ''}" style="${cor(c)}"><div class="placa">${c.preco ? '<small>Título de posse</small>' : ''}<h2>${esc(c.nome)}</h2></div><div class="retrato">${ilustrar(c.nome)}${obras}</div><p>${dono}</p><table>${linhas.map(([a, v], n) => `<tr${vale(n)}><td>${a}</td><td>${v}</td></tr>`).join('')}</table></div><div class="botoes">${botoes}</div>`, { casa: i });
 }
