@@ -85,7 +85,8 @@ Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.d
 
 ## Código
 
-- `docs/`: o site, publicado pelo GitHub Pages. `tabuleiro.js` tem casas, preços e cartas; `motor.js`, as regras; `arte.js`, as ilustrações; `icones/`, os ícones Fluent Emoji 3D da Microsoft (licença MIT, em `icones/LICENCA.txt`); `app.js`, telas e animações.
+- `docs/`: o site, publicado pelo GitHub Pages. `tabuleiro.js` tem casas, preços e cartas; `motor.js`, as regras; `arte.js`, as ilustrações; `icones/`, os ícones Fluent Emoji 3D da Microsoft (licença MIT, em `icones/LICENCA.txt`); `cenas/`, o cenário, as casas e os ícones recortados das imagens que o Miguel gerou no ChatGPT; `som.js`, efeitos e música feitos na hora pelo navegador (sem arquivo de som); `app.js`, telas e animações.
+- O botão **Som** liga e desliga a música e os efeitos e guarda a escolha no aparelho. A música vem ligada só no tabuleiro; o celular começa só com efeitos. O navegador libera o som depois do primeiro toque na página.
 - `src/servidor.js`: sessões, permissões, transações e tempo real. Usa o mesmo `motor.js` e é ele que decide tudo.
 - Cada aparelho cria uma chave aleatória, guardada só nele. O servidor guarda apenas o resumo dela.
 - Quem prefere menos movimento no sistema vê só transições suaves.

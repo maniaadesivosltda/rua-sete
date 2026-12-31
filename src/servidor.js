@@ -9,8 +9,8 @@ import { NOMES, ADMIN } from '../docs/tabuleiro.js';
 
 // O site é estático e mora em docs/, para o GitHub Pages. Este servidor também o entrega, para rodar no próprio PC.
 const PAGINA = 'https://maniaadesivosltda.github.io';
-const TIPOS = { png: 'image/png', html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' };
-const ARQUIVOS = new Set(['index.html', 'app.js', 'arte.js', 'motor.js', 'tabuleiro.js', 'estilo.css', 'icone.svg']);
+const TIPOS = { webp: 'image/webp', png: 'image/png', html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' };
+const ARQUIVOS = new Set(['index.html', 'app.js', 'arte.js', 'som.js', 'motor.js', 'tabuleiro.js', 'estilo.css', 'icone.svg', 'som.svg']);
 const SEGURANCA = {
   'Access-Control-Allow-Origin': PAGINA,
   'Vary': 'Origin',
@@ -102,7 +102,7 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       res.writeHead(302, { Location: `${PAGINA}/rua-sete/?v=${Date.now()}` });
       return res.end();
     }
-    if (req.method === 'GET' && (ARQUIVOS.has(arquivo) || /^icones\/[a-z-]+\.png$/.test(arquivo))) {
+    if (req.method === 'GET' && (ARQUIVOS.has(arquivo) || /^(icones\/[a-z-]+\.png|cenas\/[a-z-]+\.webp)$/.test(arquivo))) {
       const dados = await readFile(new URL(`../docs/${arquivo}`, import.meta.url));
       res.writeHead(200, { ...SEGURANCA, 'Content-Type': `${TIPOS[arquivo.split('.')[1]]}; charset=utf-8` });
       return res.end(dados);
