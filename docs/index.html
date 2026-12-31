@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rua Sete</title>
+<link rel="icon" href="icone.svg">
+<style>
+body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: start; gap: 18px; padding: 24px; box-sizing: border-box; background: #174a4a; color: #f3f8f6; font: 1.1rem/1.45 "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif; }
+h1 { margin: 0; font: 700 clamp(4rem, 18vw, 9rem)/.9 "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif; color: #f4b63f; }
+p { margin: 0; max-width: 34ch; }
+a { background: #f4b63f; color: #122b2c; font-weight: 700; padding: 14px 24px; border-radius: 8px; text-decoration: none; }
+a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<h1>Rua Sete</h1>
+<p id="texto">Procurando a mesa…</p>
+<a id="entrar" hidden>Entrar no jogo</a>
+<script>
+fetch('endereco.json', { cache: 'no-store' }).then((r) => r.json()).then(({ url }) => {
+  const aberto = /^https:\/\//.test(url);
+  document.getElementById('texto').textContent = aberto ? 'A mesa está montada. Entre e toque no seu nome.' : 'A mesa ainda não foi montada. Volte na hora combinada.';
+  const a = document.getElementById('entrar'); a.hidden = !aberto; if (aberto) a.href = url;
+}).catch(() => { document.getElementById('texto').textContent = 'Não deu para achar a mesa. Recarregue a página.'; });
+</script>
+</body>
+</html>

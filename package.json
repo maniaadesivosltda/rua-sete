@@ -1,0 +1,13 @@
+{
+  "name": "rua-sete",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Jogo de tabuleiro online para 7 pessoas",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "test": "node --test testes/*.test.js",
+    "liberar-miguel": "node src/liberar-miguel.js"
+  }
+}

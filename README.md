@@ -1,0 +1,71 @@
+# Rua Sete
+
+Jogo de tabuleiro online, em tempo real, para Miguel, Bruno, Carol, Douglas, Maressa, Daniel e Geovana. Nomes, textos e arte são originais.
+
+Não há dependências: só Node 24 ou mais novo.
+
+## Onde roda
+
+- **GitHub Pages** (`docs/`): a página de entrada, com o botão que leva ao jogo. O Pages só serve arquivos, então não consegue guardar saldo nem decidir jogadas.
+- **GitHub Codespaces**: roda o servidor do jogo durante a partida.
+
+Limites do Codespaces:
+
+- A conta pessoal grátis tem 120 horas de núcleo por mês (cerca de 60 horas na máquina de 2 núcleos).
+- Ele para depois de 30 minutos sem atividade no terminal. Cada jogada escreve uma linha lá, e isso conta como atividade.
+- Cada sessão dura no máximo 12 horas. A partida fica salva quando ele para.
+- Depois de 30 dias parado, o codespace é apagado, com a partida.
+- Os termos do GitHub não permitem usar Codespaces para hospedar aplicação em produção. Use só para uma partida de teste entre amigos e pare no fim.
+
+## Publicar
+
+1. No repositório, abra **Code > Codespaces > Create codespace on main**. O jogo inicia sozinho no terminal. Se não iniciar, rode `npm start`.
+2. Na aba **PORTS**, clique com o botão direito na porta 3000 e escolha **Port Visibility > Public**. Confira isso toda vez que reabrir o codespace.
+3. Copie o endereço da porta 3000, que termina em `-3000.app.github.dev`.
+4. **Miguel deve abrir esse endereço e entrar antes de divulgar o link.** Não há senha: quem tocar primeiro no nome Miguel vira o administrador.
+5. Coloque o endereço em `docs/endereco.json` e envie para o `main`: `{ "url": "https://SEU-CODESPACE-3000.app.github.dev" }`.
+6. Mande a página do Pages para o grupo.
+
+Quando terminar, pare o codespace em <https://github.com/codespaces> e deixe a `url` vazia de novo.
+
+## Liberar um nome
+
+- **Os outros seis:** Miguel usa **Administrar > Liberar nome**.
+- **Miguel:** só pelo terminal do codespace, em uma segunda aba, com o jogo rodando:
+
+  ```sh
+  npm run liberar-miguel
+  ```
+
+  Entre de novo logo em seguida, antes de outra pessoa.
+
+Limpar os cookies ou usar janela anônima faz o aparelho perder o nome. Nesse caso, libere e entre de novo.
+
+## Rodar no computador
+
+```sh
+npm start
+npm test
+```
+
+O jogo abre em <http://localhost:3000>. A partida fica em `dados/jogo.db`, fora do Git. Para começar do zero, pare o servidor e apague a pasta `dados`.
+
+Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.db`).
+
+## Regras da casa
+
+- Cada um começa com R$ 1.500 e ganha R$ 200 ao passar pela Largada.
+- Quem não compra manda a leilão. Cada lance reinicia 20 segundos.
+- Não há limite de casas e hotéis no banco.
+- Hipoteca paga metade do preço; quitar custa 10% a mais.
+- Propriedade hipotecada muda de dono sem taxa.
+- Quem não consegue pagar pode hipotecar, vender obras, trocar ou falir.
+- Falência para um jogador entrega tudo a ele. Falência para o banco leva os bens a leilão.
+- Vence quem sobrar. Se Miguel encerrar antes, aparece a lista por patrimônio.
+
+## Código
+
+- `src/tabuleiro.js`: casas, preços e cartas.
+- `src/motor.js`: regras, sem rede nem banco.
+- `src/servidor.js`: sessões, permissões, transações e tempo real.
+- `public/`: telas e animações. Quem prefere menos movimento no sistema vê só transições suaves.

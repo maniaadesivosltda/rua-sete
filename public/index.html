@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#174a4a">
+<title>Rua Sete</title>
+<link rel="icon" href="/icone.svg">
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<section id="entrada" hidden>
+  <h1 class="marca">Rua Sete</h1>
+  <p>Toque no seu nome para entrar. Ele fica preso a este aparelho.</p>
+  <div id="nomes"></div>
+</section>
+
+<div id="jogo" hidden>
+  <header>
+    <strong class="marca">Rua Sete</strong>
+    <span id="rede" role="status"></span>
+    <button id="ver-extrato" class="leve">Extrato</button>
+    <button id="ver-admin" class="leve" hidden>Administrar</button>
+  </header>
+  <main>
+    <section id="jogadores" aria-label="Jogadores"></section>
+    <section id="tabuleiro" aria-label="Tabuleiro">
+      <div id="centro">
+        <div id="dados" aria-hidden="true"></div>
+        <p id="situacao" aria-live="polite"></p>
+      </div>
+      <div id="peoes" aria-hidden="true"></div>
+      <div id="palco"></div>
+    </section>
+    <section id="acoes" aria-label="Sua jogada"></section>
+    <section id="posses" aria-label="Suas propriedades"></section>
+  </main>
+</div>
+<dialog id="janela"><button class="fechar" aria-label="Fechar">×</button><div id="conteudo"></div></dialog>
+<div id="aviso" role="alert"></div>
+<div id="voo" aria-hidden="true"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
