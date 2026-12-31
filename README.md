@@ -7,7 +7,7 @@ Não há dependências: só Node 24 ou mais novo.
 ## Onde roda
 
 - **GitHub Pages** (`docs/`): a página de entrada, que abre o jogo sozinha. O Pages só serve arquivos, então não consegue guardar saldo nem decidir jogadas.
-- **GitHub Codespaces**: roda o servidor do jogo durante a partida.
+- **Servidor do jogo**: roda em um PC, com túnel público, ou no GitHub Codespaces.
 
 Limites do Codespaces:
 
@@ -17,7 +17,20 @@ Limites do Codespaces:
 - Depois de 30 dias parado, o codespace é apagado, com a partida.
 - Os termos do GitHub não permitem usar Codespaces para hospedar aplicação em produção. Use só para uma partida de teste entre amigos e pare no fim.
 
-## Publicar
+## Publicar a partir de um PC
+
+```sh
+npm run ligar
+```
+
+O comando liga o jogo, abre um endereço público pelo túnel gratuito [localhost.run](https://localhost.run) e atualiza a página do grupo. Precisa do `ssh` e do `gh` logado em conta com acesso ao repositório.
+
+- **Miguel deve entrar antes de divulgar o link.** Não há senha.
+- O PC precisa ficar ligado, sem dormir.
+- O endereço grátis muda de tempos em tempos. A partida continua salva, mas todos perdem o nome: libere Miguel com `npm run liberar-miguel`, e ele libera os outros.
+- Ctrl+C desliga tudo e fecha a página.
+
+## Publicar pelo Codespaces
 
 1. Crie o codespace: `gh codespace create -R maniaadesivosltda/rua-sete -b main --idle-timeout 240m`, ou no site, em **Code > Codespaces > Create codespace on main**. O jogo inicia sozinho. O registro fica em `/tmp/rua-sete.log`; se precisar, rode `npm start`.
 2. Na aba **PORTS**, clique com o botão direito na porta 3000 e escolha **Port Visibility > Public**. Confira isso toda vez que reabrir o codespace.
