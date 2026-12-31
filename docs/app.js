@@ -1,5 +1,6 @@
-import { CASAS, GRUPOS, NOMES, ADMIN } from '/tabuleiro.js';
-import { calcularAluguel, doGrupo, patrimonio, valorHipoteca, custoQuitar } from '/motor.js';
+import { CASAS, GRUPOS, NOMES, ADMIN } from './tabuleiro.js';
+import { calcularAluguel, doGrupo, patrimonio, valorHipoteca, custoQuitar } from './motor.js';
+import { ilustrar, cena } from './arte.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -7,28 +8,11 @@ const reais = (n) => `R$ ${Number(n).toLocaleString('pt-BR')}`;
 const CORES = { Miguel: '#d9482f', Bruno: '#2477b3', Carol: '#f4b63f', Douglas: '#6b4aa0', Maressa: '#23805a', Daniel: '#d64c8a', Geovana: '#a5cf3f' };
 const pinta = (n) => `--cor:${CORES[n]};--letra:${['Carol', 'Geovana'].includes(n) ? '#122b2c' : '#fff'}`;
 const cor = (c) => (c.grupo ? `--g:var(--${c.grupo});--gl:${['ceu', 'amarelo', 'laranja', 'rosa'].includes(c.grupo) ? '#122b2c' : '#fff'}` : '');
-const CORPO = {
-  Bonde: '<path d="M5 8h14v9H5zM12 8V4M8 4h8M5 12h14M12 8v4"/><circle cx="8.5" cy="19" r="1.5"/><circle cx="15.500" cy="19" r="1.5"/>',
-  Balsa: '<path d="M3 14h18l-3 5H6zM7 14V9h8l2 5M10 9V5h3v4"/>',
-  Jardineira: '<path d="M4 7h14l2 5v5H4zM4 12h16M9 7v5M14 7v5"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/>',
-  Teleférico: '<path d="M2 7l20-4M12 5v5M6 10h12v9H6zM6 14h12M12 10v4"/>',
-  'Usina de Luz': '<path d="M13 2L5 13h6l-1 9 9-12h-7z"/>',
-  "Caixa-d'Água": '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
-  Correio: '<path d="M3 6h18v13H3zM3 7l9 7 9-7"/>',
-  Fofoca: '<path d="M3 4h13v9H9l-4 3v-3H3zM18 9h3v8h-2v3l-4-3h-4v-2"/>',
-  'Taxa do Lixo': '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/>',
-  'Rateio do Condomínio': '<path d="M5 21V4h9v17M14 10h5v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',
-  Largada: '<path d="M6 21V3M6 4h13l-3 4 3 4H6"/>',
-  Detenção: '<path d="M4 4h16v16H4zM8 4v16M12 4v16M16 4v16"/>',
-  'Praça do Descanso': '<path d="M12 21v-8M12 13a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM4 21h16"/>',
-  'Vá para a Detenção': '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v6M12 16.500v.5"/>',
-};
-const icone = (nome) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CORPO[nome]}</svg>`;
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
 const poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 
-let eu = null, estado = null, info = { ocupados: [], online: [] }, fonte = null, ultimoSinal = 0, diferenca = 0;
+let eu = null, estado = null, info = { ocupados: [], online: [] }, ultimoSinal = 0, diferenca = 0;
 let enviando = false, animando = false, vista = { pos: {}, saldo: {} };
 const fila = [];
 const PONTOS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
@@ -46,9 +30,25 @@ const jog = (n) => estado?.jogadores.find((j) => j.nome === n);
 const minhaVez = () => estado?.status === 'ativa' && estado.jogadores[estado.vez].nome === eu;
 
 /* ---------- rede ---------- */
-async function pedir(rota, corpo) {
-  const r = await fetch(rota, corpo && { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Rua-Sete': '1' }, body: JSON.stringify(corpo) });
-  const dados = await r.json().catch(() => ({ erro: 'O servidor não respondeu direito.' }));
+// A chave identifica este aparelho. Fica só aqui e no servidor (lá, apenas o resumo dela).
+let chave = localStorage.getItem('rua-sete-chave');
+if (!chave) {
+  chave = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  localStorage.setItem('rua-sete-chave', chave);
+}
+// No GitHub Pages, o endereço do servidor vem de um arquivo e pode mudar durante o jogo.
+let servidor = location.hostname.endsWith('.github.io') ? null : '';
+async function acharServidor() {
+  if (servidor === '') return true;
+  const r = await fetch(`endereco.json?t=${Date.now()}`, { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
+  if (r) servidor = /^https:\/\/[\w-]+(-3000\.app\.github\.dev|(\.[\w-]+)*\.lhr\.life)$/.test(r.url) ? r.url : null;
+  return !!servidor;
+}
+// Texto simples no corpo evita a consulta extra do navegador (CORS) antes de cada pedido.
+async function pedir(rota, corpo = {}) {
+  if (servidor === null) throw new Error('Mesa fechada.');
+  const r = await fetch(servidor + rota, { method: 'POST', body: JSON.stringify({ chave, ...corpo }) });
+  const dados = await r.json();
   if (!r.ok) throw Object.assign(new Error(dados.erro ?? 'Algo deu errado.'), { status: r.status });
   return dados;
 }
@@ -60,8 +60,8 @@ async function mandar(rota, acao) {
   try {
     for (let i = 0; ; i++) {
       try { await pedir(rota, pedido); return true; } catch (erro) {
-        if (erro.status || i === 3) throw erro;
-        await espera(600 * (i + 1));
+        if (erro.status || i === 4) throw erro;
+        await espera(700 * (i + 1)); await acharServidor();
       }
     }
   } catch (erro) {
@@ -72,27 +72,34 @@ async function mandar(rota, acao) {
 const jogar = (tipo, extra = {}) => mandar('/api/jogar', { tipo, ...extra });
 const admin = (tipo, extra = {}) => mandar('/api/admin', { tipo, ...extra });
 
-function conectar() {
-  fonte?.close();
-  fonte = new EventSource('/api/eventos');
-  const sinal = () => { ultimoSinal = Date.now(); $('#rede').textContent = ''; };
-  fonte.addEventListener('estado', (e) => { sinal(); receber(JSON.parse(e.data)); });
-  fonte.addEventListener('ping', sinal);
-  fonte.addEventListener('sair', () => entrada('Seu nome foi liberado. Escolha de novo para entrar.'));
+let ligacao = 0; let corte = null;
+async function conectar() {
+  const minha = ++ligacao; corte?.abort();
+  while (minha === ligacao) {
+    corte = new AbortController();
+    try {
+      const r = await fetch(`${servidor}/api/eventos`, { method: 'POST', body: JSON.stringify({ chave }), signal: corte.signal });
+      if (r.status === 401) return entrada();
+      if (!r.ok) throw new Error('sem fluxo');
+      const leitor = r.body.pipeThrough(new TextDecoderStream()).getReader(); let resto = '';
+      for (;;) {
+        const { done, value } = await leitor.read(); if (done || minha !== ligacao) break;
+        ultimoSinal = Date.now(); $('#rede').textContent = '';
+        const blocos = (resto + value).split('\n\n'); resto = blocos.pop();
+        for (const b of blocos) {
+          const [, tipo, dados] = /^event: (\w+)\ndata: (.*)$/s.exec(b) ?? [];
+          if (tipo === 'estado') receber(JSON.parse(dados));
+          if (tipo === 'sair') return entrada('Seu nome foi liberado. Escolha de novo para entrar.');
+        }
+      }
+    } catch { /* tenta de novo abaixo */ }
+    if (minha !== ligacao) return;
+    $('#rede').textContent = 'Reconectando…'; await espera(1500); await acharServidor(); ultimoSinal = Date.now();
+  }
 }
-const PAGINA = 'https://maniaadesivosltda.github.io/rua-sete/';
-// O endereço do túnel mudou? Volta para a página do grupo, que leva ao endereço novo com o mesmo nome.
-async function procurarMesa() {
-  if (!location.hostname.endsWith('.lhr.life')) return;
-  const r = await fetch(`${PAGINA}endereco.json?t=${Date.now()}`, { cache: 'no-store' }).then((x) => x.json()).catch(() => null);
-  if (r?.url && new URL(r.url).origin !== location.origin) location.replace(PAGINA);
-}
-setInterval(async () => {
-  if (!eu || Date.now() - ultimoSinal < 12000) return;
-  $('#rede').textContent = 'Reconectando…';
-  try { receber(await pedir('/api/estado')); if (fonte?.readyState === 2 || Date.now() - ultimoSinal > 30000) { ultimoSinal = Date.now() - 12000; conectar(); } }
-  catch (erro) { if (erro.status === 401) entrada(); else procurarMesa(); }
-}, 4000);
+// Sem notícia do servidor há 16 s, ou celular voltando do descanso: refaz a conexão.
+const conferirSinal = () => { if (eu && !document.hidden && Date.now() - ultimoSinal > 16000) corte?.abort(); };
+setInterval(conferirSinal, 3000); document.addEventListener('visibilitychange', conferirSinal);
 
 let relogioAviso;
 function avisar(texto) {
@@ -103,16 +110,21 @@ function avisar(texto) {
 /* ---------- entrada ---------- */
 let relogioEntrada;
 async function entrada(msg) {
-  eu = null; fonte?.close(); fonte = null; estado = null; fila.length = 0;
+  eu = null; ligacao++; corte?.abort(); estado = null; fila.length = 0;
   $('#janela').close(); $('#jogo').hidden = true; $('#entrada').hidden = false;
   if (msg) avisar(msg);
   clearInterval(relogioEntrada); relogioEntrada = setInterval(verNomes, 3000);
   await verNomes();
 }
 async function verNomes() {
-  let r; try { r = await pedir('/api/entrada'); } catch { procurarMesa(); return avisar('Sem conexão com o servidor.'); }
-  if (r.eu) return abrirJogo(r.eu);
-  const html = NOMES.map((n) => { const o = r.ocupados.includes(n); return `<button class="fachada" style="${pinta(n)}" data-entrar="${n}" ${o ? 'disabled' : ''}><span>${n}</span><small>${o ? 'Ocupado' : ''}</small><u></u><i></i></button>`; }).join('');
+  const recado = $('#entrada p'); let r;
+  if (servidor === null && !await acharServidor()) { recado.textContent = 'A mesa está fechada. Volte na hora combinada.'; $('#nomes').inert = true; }
+  else {
+    try { r = await pedir('/api/entrada'); } catch { recado.textContent = 'Procurando a mesa…'; $('#nomes').inert = true; await acharServidor(); }
+  }
+  if (r?.eu) return eu ? undefined : abrirJogo(r.eu);
+  if (r) { recado.textContent = 'Toque no seu nome para entrar.'; $('#nomes').inert = false; }
+  const html = NOMES.map((n) => { const o = r?.ocupados.includes(n); return `<button class="fachada" style="${pinta(n)}" data-entrar="${n}" ${o ? 'disabled' : ''}><span>${n}</span><small>${o ? 'Ocupado' : ''}</small><u></u><i></i></button>`; }).join('');
   if ($('#nomes').dataset.html !== html) { $('#nomes').innerHTML = html; $('#nomes').dataset.html = html; }
 }
 function abrirJogo(nome) {
@@ -158,7 +170,7 @@ function montarTabuleiro() {
     const b = document.createElement('button');
     b.className = `casa ${i % 10 ? ['baixo', 'esquerda', 'cima', 'direita'][Math.floor(i / 10)] : 'canto'}`; b.dataset.casa = i;
     b.style.cssText = `grid-area:${lugar(i).join('/')};${cor(c)}`;
-    b.innerHTML = `${c.tipo === 'rua' ? '<span class="frente"></span>' : ''}<span class="texto">${c.tipo === 'rua' ? '' : icone(c.nome)}<span class="nome">${esc(c.nome)}</span>${c.preco || c.valor ? `<span class="preco">R$ ${c.preco ?? c.valor}</span>` : ''}</span><span class="dono"></span>`;
+    b.innerHTML = `<span class="arte">${ilustrar(c.nome)}${c.tipo === 'rua' ? '<span class="frente"></span>' : ''}</span><span class="texto"><span class="nome">${esc(c.nome)}</span>${c.preco || c.valor ? `<span class="preco">R$ ${c.preco ?? c.valor}</span>` : ''}</span><span class="dono"></span>`;
     $('#centro').before(b);
   });
   const giro = { 1: '', 2: 'rotateY(90deg)', 3: 'rotateX(90deg)', 4: 'rotateX(-90deg)', 5: 'rotateY(-90deg)', 6: 'rotateY(180deg)' };
@@ -167,19 +179,6 @@ function montarTabuleiro() {
   porDados([3, 4]);
   $('#cena').innerHTML = cena();
 }
-// Fim de tarde na Rua Sete, desenhado à mão em SVG.
-function cena() {
-  const casas = [[14, 86, 150, 'telha'], [100, 74, 200, 'ceu'], [174, 92, 164, 'rosa'], [266, 78, 226, 'laranja'], [344, 96, 176, 'vermelho'], [440, 76, 214, 'amarelo'], [516, 90, 158, 'verde'], [606, 80, 204, 'roxo']];
-  const chao = 560;
-  const predio = ([x, w, h, g], n) => {
-    const y = chao - h; const m = x + w / 2;
-    const topo = [`M${x} ${y}h${w * 0.2}v-14h${w * 0.2}v-14h${w * 0.2}v14h${w * 0.2}v14h${w * 0.2}`, `M${x} ${y}L${m} ${y - 34}L${x + w} ${y}`, `M${x} ${y}q${w / 2} -56 ${w} 0`][n % 3];
-    let j = ''; for (let l = y + 20; l < chao - 82; l += 44) for (const k of [0.2, 0.6]) j += `<path d="M${x + w * k} ${l + 26}v-16a${w * 0.1} ${w * 0.1} 0 0 1 ${w * 0.2} 0v16z" fill="${(l + n + k * 10) % 3 < 2 ? '#ffe9a3' : '#1a1f4299'}"/>`;
-    return `<g fill="var(--${g})"><path d="${topo}V${chao}H${x}z"/><path d="M${x} ${y + 4}h${w}v7h-${w}z" fill="#fff" opacity=".75"/>${j}<path d="M${m - 13} ${chao}v-38a13 13 0 0 1 26 0v38z" fill="#1a1f42"/></g>`;
-  };
-  return `<svg viewBox="0 0 700 700" preserveAspectRatio="none"><defs><linearGradient id="tarde" x2="0" y2="1"><stop stop-color="#1c2350"/><stop offset=".4" stop-color="#7a4590"/><stop offset=".68" stop-color="#ee7a76"/><stop offset=".85" stop-color="#ffc06a"/></linearGradient></defs><path fill="url(#tarde)" d="M0 0h700v700H0z"/><circle cx="520" cy="330" r="62" fill="#ffe08a"/><path d="M0 470q120-110 260-40t240-30 200 30v130H0z" fill="#5a3a7e"/>${casas.map(predio).join('')}<path d="M0 560h700v18H0z" fill="#b9bcd2"/><path d="M0 578h700v122H0z" fill="#363a5e"/><path d="M0 640h700" stroke="#ffc53d" stroke-width="5" stroke-dasharray="42 30"/></svg>`;
-}
-
 /* ---------- câmera ---------- */
 let cam = { z: 1, x: 0, y: 0 }; let seguir = localStorage.getItem('seguir') === '1';
 function enquadrar({ z, x, y } = { z: 1, x: 0, y: 0 }, suave = true) {
@@ -271,10 +270,12 @@ function pintarJogadores() {
     return `<div class="pessoa ${vez ? 'vez' : ''} ${j.falido ? 'fora' : ''}" data-pessoa="${j.nome}" style="${pinta(j.nome)}">${boneco(j.nome)}<b>${j.nome}${j.nome === eu ? ' (você)' : ''}${nota ? `<small>${nota}</small>` : ''}</b><span class="saldo">${reais(vista.saldo[j.nome])}</span>${grupos ? `<div class="grupos">${grupos}</div>` : ''}</div>`;
   }).join('');
 }
+const retrato = (c) => `<span class="retrato">${ilustrar(c.nome)}</span>`;
+const ondeEstou = (c) => `${retrato(c)}<span>Você está em<br>${esc(c.nome)}</span>`;
 function pintarEu() {
   const j = jog(eu); const c = j && CASAS[j.pos]; const jogando = estado && estado.status !== 'preparada';
   $('#eu').className = minhaVez() ? 'minha-vez' : '';
-  $('#eu').innerHTML = `<div class="topo" style="${pinta(eu)}">${boneco(eu)}<b>${eu}</b>${j ? `<span class="saldo">${reais(vista.saldo[eu])}</span>` : ''}</div><div class="visor"><p class="frase"></p>${jogando ? `<div class="pares">${estado.dados.map((n) => `<span>${bolinhas(n)}</span>`).join('')}</div>` : ''}${jogando && j && !j.falido ? `<p class="onde" style="${cor(c)}">Você está em ${esc(c.nome)}</p>` : ''}</div>`;
+  $('#eu').innerHTML = `<div class="topo" style="${pinta(eu)}">${boneco(eu)}<b>${eu}</b>${j ? `<span class="saldo">${reais(vista.saldo[eu])}</span>` : ''}</div><div class="visor"><p class="frase"></p>${jogando ? `<div class="pares">${estado.dados.map((n) => `<span>${bolinhas(n)}</span>`).join('')}</div>` : ''}${jogando && j && !j.falido ? `<p class="onde" style="${cor(c)}">${ondeEstou(c)}</p>` : ''}</div>`;
 }
 function pintarPeoes() {
   const casa = {};
@@ -372,7 +373,7 @@ function abrirCasa(i) {
     if (p.hipotecada) botoes += b({ tipo: 'quitar', pos: i }, `Quitar por ${reais(custoQuitar(i))}`, { desliga: j.saldo < custoQuitar(i) });
   }
   const dono = !c.preco ? TEXTO[c.tipo] : !p ? `À venda por ${reais(c.preco)}.` : `De ${p.dono}${p.hipotecada ? ', hipotecada: não cobra aluguel' : c.tipo === 'servico' ? '' : `. Aluguel agora: ${reais(calcularAluguel(estado, i, 0))}`}.`;
-  abrir(`${c.grupo ? `<div class="faixa" style="${cor(c)}"></div>` : ''}<h2>${esc(c.nome)}</h2><p>${dono}</p><table>${linhas.map(([a, v]) => `<tr><td>${a}</td><td>${v}</td></tr>`).join('')}</table><div class="botoes">${botoes}</div>`, { casa: i });
+  abrir(`<div class="faixa retrato" style="${cor(c)}">${ilustrar(c.nome)}</div><h2>${esc(c.nome)}</h2><p>${dono}</p><table>${linhas.map(([a, v]) => `<tr><td>${a}</td><td>${v}</td></tr>`).join('')}</table><div class="botoes">${botoes}</div>`, { casa: i });
 }
 function abrirTroca(para) {
   const outros = estado.jogadores.filter((j) => !j.falido && j.nome !== eu); para ??= outros[0].nome;
@@ -420,7 +421,7 @@ const ABRIR = {
 };
 document.addEventListener('click', async (ev) => {
   const el = ev.target.closest('button'); if (!el || el.disabled) return; const d = el.dataset;
-  if (d.entrar) { try { await pedir('/api/entrar', { nome: d.entrar, chave: sessionStorage.getItem('chave') ?? undefined }); abrirJogo(d.entrar); } catch (erro) { avisar(erro.message); verNomes(); } }
+  if (d.entrar) { try { await pedir('/api/entrar', { nome: d.entrar }); abrirJogo(d.entrar); } catch (erro) { avisar(erro.message); verNomes(); } }
   else if (d.jogar) { const a = JSON.parse(d.jogar); const { tipo, ...resto } = a; if (await jogar(tipo, resto) && tipo === 'falir') $('#janela').close(); }
   else if (d.admin) { const { tipo, ...resto } = JSON.parse(d.admin); if (await admin(tipo, resto) && tipo !== 'liberar') $('#janela').close(); }
   else if (d.abrir) ABRIR[d.abrir]();
@@ -490,7 +491,7 @@ const ANIMA = {
   async compra({ quem, pos }) {
     const c = CASAS[pos]; const el = $(`[data-casa="${pos}"] .dono`); el.style.setProperty('--d', CORES[quem]);
     if (!poucoMovimento.matches) tocar(el, [{ transform: 'scaleX(.1)' }, { transform: 'none' }], { duration: 500, easing: EASE_OUT }).then((a) => a.cancel());
-    await mostrarCartao(`<h3>${esc(c.nome)}</h3><p>Agora é de <b>${quem}</b></p>`, cor(c), 1000);
+    await mostrarCartao(`<h3>${esc(c.nome)}</h3>${retrato(c)}<p>Agora é de <b>${quem}</b></p>`, cor(c), 1000);
   },
   carta: ({ quem, baralho, texto }) => mostrarCartao(`<h3>${baralho === 'correio' ? 'Correio' : 'Fofoca'} para ${quem}</h3><p>${esc(texto)}</p>`, baralho === 'correio' ? '' : '--g:var(--rosa)', 3000, true),
   async obra({ quem, pos, casas }) {
@@ -530,7 +531,7 @@ const CONTROLE = {
   async mover({ quem, para, passos }) {
     await espera(passoMs(passos)); vista.pos[quem] = para;
     dizer(`${quem === eu ? 'Você' : quem} parou em ${CASAS[para].nome}`);
-    const o = $('.visor .onde'); if (quem === eu && o) { o.style.cssText = cor(CASAS[para]); o.textContent = `Você está em ${CASAS[para].nome}`; }
+    const o = $('.visor .onde'); if (quem === eu && o) { o.style.cssText = cor(CASAS[para]); o.innerHTML = ondeEstou(CASAS[para]); }
     await espera(300);
   },
   async detido({ quem }) { dizer(`${quem === eu ? 'Você' : quem} foi para a Detenção`); await espera(700); },
@@ -550,9 +551,4 @@ const animar = (ev) => (modo() === 'mesa' ? ANIMA : CONTROLE)[ev.t]?.(ev);
 
 montarTabuleiro();
 ligarCamera();
-const recebida = /^#chave=([\w-]{43})$/.exec(location.hash)?.[1];
-if (recebida) {
-  sessionStorage.setItem('chave', recebida); history.replaceState(null, '', '/');
-  await pedir('/api/retomar', { chave: recebida }).catch(() => {});
-}
 entrada();

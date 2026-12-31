@@ -1,21 +1,19 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { randomBytes, randomInt, createHash } from 'node:crypto';
+import { randomInt, createHash } from 'node:crypto';
+import { createGzip, constants } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { abrir, transacao } from './banco.js';
-import { jogar, administrar, vencerPrazo, Recusa, SEM_VERSAO } from './motor.js';
-import { NOMES, ADMIN } from './tabuleiro.js';
+import { jogar, administrar, vencerPrazo, Recusa, SEM_VERSAO } from '../docs/motor.js';
+import { NOMES, ADMIN } from '../docs/tabuleiro.js';
 
-const ARQUIVOS = {
-  '/': ['../public/index.html', 'text/html'],
-  '/app.js': ['../public/app.js', 'text/javascript'],
-  '/estilo.css': ['../public/estilo.css', 'text/css'],
-  '/icone.svg': ['../public/icone.svg', 'image/svg+xml'],
-  '/motor.js': ['./motor.js', 'text/javascript'],
-  '/tabuleiro.js': ['./tabuleiro.js', 'text/javascript'],
-};
+// O site é estático e mora em docs/, para o GitHub Pages. Este servidor também o entrega, para rodar no próprio PC.
+const PAGINA = 'https://maniaadesivosltda.github.io';
+const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' };
+const ARQUIVOS = new Set(['index.html', 'app.js', 'arte.js', 'motor.js', 'tabuleiro.js', 'estilo.css', 'icone.svg']);
 const SEGURANCA = {
-  'Content-Security-Policy': "default-src 'self'; connect-src 'self' https://maniaadesivosltda.github.io; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Access-Control-Allow-Origin': PAGINA,
+  'Vary': 'Origin',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
@@ -24,7 +22,7 @@ const resumo = (chave) => createHash('sha256').update(chave).digest('hex');
 const CHAVE = /^[\w-]{43}$/;
 class Falha extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
-export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false, banco, rng = (n) => randomInt(n), relogio = Date.now, log = console.log } = {}) {
+export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => randomInt(n), relogio = Date.now, log = console.log } = {}) {
   const db = abrir(banco);
   const q = {
     sessao: db.prepare('SELECT nome FROM sessoes WHERE chave = ?'),
@@ -50,9 +48,9 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false,
       online: [...new Set([...conexoes].map((c) => c.nome))],
     };
   };
-  const enviar = (c, tipo, dados) => c.res.write(`event: ${tipo}\ndata: ${JSON.stringify(dados)}\n\n`);
+  const enviar = (c, tipo, dados) => { c.saida.write(`event: ${tipo}\ndata: ${JSON.stringify(dados)}\n\n`); c.saida.flush(constants.Z_SYNC_FLUSH); };
   const conferir = () => {
-    for (const c of conexoes) if (q.sessao.get(c.chave)?.nome !== c.nome) { enviar(c, 'sair', {}); c.res.end(); conexoes.delete(c); }
+    for (const c of conexoes) if (q.sessao.get(c.chave)?.nome !== c.nome) { enviar(c, 'sair', {}); c.saida.end(); conexoes.delete(c); }
   };
   const avisar = (eventos) => {
     conferir();
@@ -80,14 +78,8 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false,
     return { ok: true, repetida: !eventos };
   };
 
-  const chaveDe = (req) => {
-    const c = /(?:^|;\s*)sessao=([\w-]{43})(?:;|$)/.exec(req.headers.cookie ?? '');
-    return c && resumo(c[1]);
-  };
-  const quem = (req) => { const k = chaveDe(req); return k ? q.sessao.get(k)?.nome : undefined; };
+  // A chave do aparelho vem no corpo, nunca no endereço. Sem cookie, outro site não consegue jogar em nome de ninguém.
   const corpo = async (req) => {
-    // Cabeçalho próprio: outro site não consegue enviar jogadas em nome da pessoa.
-    if (req.headers['x-rua-sete'] !== '1') throw new Falha(403, 'Pedido recusado.');
     const partes = []; let n = 0;
     for await (const p of req) { if ((n += p.length) > 10_000) throw new Falha(413, 'Pedido grande demais.'); partes.push(p); }
     try {
@@ -103,55 +95,48 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false,
 
   async function atender(req, res) {
     const rota = `${req.method} ${new URL(req.url, 'http://x').pathname}`;
-    const arquivo = req.method === 'GET' && ARQUIVOS[rota.slice(4)];
-    if (arquivo) {
-      const dados = await readFile(new URL(arquivo[0], import.meta.url));
-      res.writeHead(200, { ...SEGURANCA, 'Content-Type': `${arquivo[1]}; charset=utf-8` });
+    const arquivo = rota === 'GET /' ? 'index.html' : rota.slice(5);
+    if (req.method === 'GET' && ARQUIVOS.has(arquivo)) {
+      const dados = await readFile(new URL(`../docs/${arquivo}`, import.meta.url));
+      res.writeHead(200, { ...SEGURANCA, 'Content-Type': `${TIPOS[arquivo.split('.')[1]]}; charset=utf-8` });
       return res.end(dados);
     }
-    const nome = quem(req);
-    if (rota === 'GET /api/entrada') return json(res, 200, { eu: nome ?? null, ocupados: q.ocupados.all().map((x) => x.nome) });
-
-    const cookie = (chave) => ({ 'Set-Cookie': `sessao=${chave}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${sempreHttps || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}` });
-
-    // O endereço do túnel muda e leva o cookie junto. A página do grupo guarda a chave do aparelho e a devolve aqui.
-    if (rota === 'POST /api/retomar') {
-      const { chave } = await corpo(req);
-      if (nome) return json(res, 200, { ok: true });
-      if (!CHAVE.test(chave) || !q.sessao.get(resumo(chave))) throw new Falha(401, 'Escolha seu nome para entrar.');
-      return json(res, 200, { ok: true }, cookie(chave));
-    }
+    if (req.method !== 'POST') throw new Falha(404, 'Não encontrado.');
+    const pedido = await corpo(req);
+    if (typeof pedido.chave !== 'string' || !CHAVE.test(pedido.chave)) throw new Falha(401, 'Escolha seu nome para entrar.');
+    const chave = resumo(pedido.chave);
+    const nome = q.sessao.get(chave)?.nome;
+    if (rota === 'POST /api/entrada') return json(res, 200, { eu: nome ?? null, ocupados: q.ocupados.all().map((x) => x.nome) });
 
     if (rota === 'POST /api/entrar') {
-      const { nome: pedido, chave: doAparelho } = await corpo(req);
-      if (!NOMES.includes(pedido)) throw new Falha(400, 'Nome desconhecido.');
-      if (nome === pedido) return json(res, 200, { ok: true });
+      if (!NOMES.includes(pedido.nome)) throw new Falha(400, 'Nome desconhecido.');
+      if (nome === pedido.nome) return json(res, 200, { ok: true });
       if (nome) throw new Falha(409, `Este aparelho já entrou como ${nome}.`);
-      const chave = CHAVE.test(doAparelho) ? doAparelho : randomBytes(32).toString('base64url');
-      if (q.sessao.get(resumo(chave))) throw new Falha(409, 'Este aparelho já entrou. Recarregue a página.');
       // A chave primária do banco garante um só dono, mesmo com cliques simultâneos.
-      if (!q.entrar.run(pedido, resumo(chave)).changes) throw new Falha(409, 'Este nome acabou de ser ocupado.');
-      json(res, 200, { ok: true }, cookie(chave));
-      log(`${pedido} entrou`);
+      if (!q.entrar.run(pedido.nome, chave).changes) throw new Falha(409, 'Este nome acabou de ser ocupado.');
+      json(res, 200, { ok: true });
+      log(`${pedido.nome} entrou`);
       return avisar([]);
     }
 
     if (!nome) throw new Falha(401, 'Escolha seu nome para entrar.');
 
-    if (rota === 'GET /api/estado') return json(res, 200, pacote(ler()));
-    if (rota === 'GET /api/extrato') return json(res, 200, q.extrato.all(ler()?.partida ?? 0));
-    if (rota === 'GET /api/eventos') {
+    if (rota === 'POST /api/estado') return json(res, 200, pacote(ler()));
+    if (rota === 'POST /api/extrato') return json(res, 200, q.extrato.all(ler()?.partida ?? 0));
+    if (rota === 'POST /api/eventos') {
       const minhas = [...conexoes].filter((c) => c.nome === nome);
-      if (minhas.length >= 5) { minhas[0].res.end(); conexoes.delete(minhas[0]); }
-      res.writeHead(200, { ...SEGURANCA, 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' });
-      const c = { nome, chave: chaveDe(req), res };
+      if (minhas.length >= 5) { minhas[0].saida.end(); conexoes.delete(minhas[0]); }
+      // Comprimido em fluxo: cada estado repete quase tudo do anterior e vira poucos bytes.
+      res.writeHead(200, { ...SEGURANCA, 'Content-Type': 'text/event-stream', 'Content-Encoding': 'gzip', 'X-Accel-Buffering': 'no' });
+      const saida = createGzip(); saida.pipe(res); saida.on('error', () => {});
+      const c = { nome, chave, saida };
       conexoes.add(c);
-      res.on('close', () => { conexoes.delete(c); });
+      res.on('close', () => { conexoes.delete(c); saida.destroy(); });
       return enviar(c, 'estado', pacote(ler()));
     }
 
     if (rota === 'POST /api/jogar') {
-      const { id, versao, acao } = await corpo(req);
+      const { id, versao, acao } = pedido;
       const r = umaVez(nome, id, () => {
         const estado = ler();
         if (!SEM_VERSAO.has(acao?.tipo) && estado && versao !== estado.versao) throw new Falha(409, 'A mesa mudou. Confira e tente de novo.');
@@ -163,7 +148,7 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false,
 
     if (rota === 'POST /api/admin') {
       if (nome !== ADMIN) throw new Falha(403, `Só ${ADMIN} pode fazer isso.`);
-      const { id, acao } = await corpo(req);
+      const { id, acao } = pedido;
       const r = umaVez(nome, id, () => {
         if (acao?.tipo !== 'liberar') return salvar(administrar(ler(), acao ?? {}, ctx()));
         if (!NOMES.includes(acao.nome)) throw new Falha(400, 'Nome desconhecido.');
@@ -201,7 +186,7 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', sempreHttps = false,
       url: `http://${host}:${servidor.address().port}`,
       fechar: () => new Promise((fim) => {
         clearInterval(timer);
-        for (const c of conexoes) c.res.end();
+        for (const c of conexoes) c.saida.end();
         servidor.close(() => { db.close(); fim(); });
         servidor.closeAllConnections();
       }),

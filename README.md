@@ -6,7 +6,7 @@ Não há dependências: só Node 24 ou mais novo.
 
 ## Onde roda
 
-- **GitHub Pages** (`docs/`): a página de entrada, que abre o jogo sozinha. O Pages só serve arquivos, então não consegue guardar saldo nem decidir jogadas.
+- **GitHub Pages** (`docs/`): o site inteiro. Ele só serve arquivos, então não consegue guardar saldo nem decidir jogadas.
 - **Servidor do jogo**: roda em um PC, com túnel público, ou no GitHub Codespaces.
 
 Limites do Codespaces:
@@ -27,7 +27,7 @@ O comando liga o jogo, abre um endereço público pelo túnel gratuito [localhos
 
 - **Miguel deve entrar antes de divulgar o link.** Não há senha.
 - O PC precisa ficar ligado, sem dormir.
-- O endereço grátis muda de tempos em tempos. Quem entrou pela página do grupo volta sozinho, com o mesmo nome, em cerca de 1 minuto. Por isso, divulgue sempre a página do grupo, nunca o endereço do túnel.
+- O endereço grátis muda de tempos em tempos. A página do grupo encontra o endereço novo sozinha, em cerca de 1 minuto, e todos mantêm o nome. Divulgue sempre a página do grupo, nunca o endereço do túnel.
 - Ctrl+C desliga tudo e fecha a página.
 
 ## Publicar pelo Codespaces
@@ -52,7 +52,7 @@ Quando terminar, pare o codespace em <https://github.com/codespaces> e deixe a `
 
   Entre de novo logo em seguida, antes de outra pessoa.
 
-Limpar os cookies ou usar janela anônima faz o aparelho perder o nome. Nesse caso, libere e entre de novo.
+Limpar os dados do site ou usar janela anônima faz o aparelho perder o nome. Nesse caso, libere e entre de novo.
 
 ## Rodar no computador
 
@@ -84,7 +84,7 @@ Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.d
 
 ## Código
 
-- `src/tabuleiro.js`: casas, preços e cartas.
-- `src/motor.js`: regras, sem rede nem banco.
-- `src/servidor.js`: sessões, permissões, transações e tempo real.
-- `public/`: telas e animações. Quem prefere menos movimento no sistema vê só transições suaves.
+- `docs/`: o site, publicado pelo GitHub Pages. `tabuleiro.js` tem casas, preços e cartas; `motor.js`, as regras; `arte.js`, as ilustrações; `app.js`, telas e animações.
+- `src/servidor.js`: sessões, permissões, transações e tempo real. Usa o mesmo `motor.js` e é ele que decide tudo.
+- Cada aparelho cria uma chave aleatória, guardada só nele. O servidor guarda apenas o resumo dela.
+- Quem prefere menos movimento no sistema vê só transições suaves.

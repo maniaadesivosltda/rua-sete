@@ -61,7 +61,7 @@ export const CASAS = [
   transporte('Teleférico'),
   carta('correio'),
   rua('Mirante do Cruzeiro', 'roxo', 350, 35),
-  { tipo: 'imposto', nome: 'Rateio do Condomínio', valor: 100 },
+  { tipo: 'imposto', nome: 'Taxa do Prédio', valor: 100 },
   rua('Mirante da Baía', 'roxo', 400, 45),
 ];
 
