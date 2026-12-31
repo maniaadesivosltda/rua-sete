@@ -28,7 +28,7 @@ function tunel() {
   const ler = (pedaco) => {
     const linhas = (resto + pedaco).split('\n'); resto = linhas.pop();
     for (const l of linhas) {
-      const url = /https:\/\/[\w-]+\.lhr\.life\b/.exec(l)?.[0];
+      const url = /https:\/\/[\w-]+(?:\.[\w-]+)*\.lhr\.life\b/.exec(l)?.[0];
       if (url) try { publicar(url); } catch (erro) { console.error(`Não consegui atualizar a página. Endereço: ${url}\n${erro.message}`); }
     }
   };
