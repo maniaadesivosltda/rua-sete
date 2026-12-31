@@ -69,7 +69,8 @@ Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.d
 
 - **Miguel** vê a mesa, feita para uma tela grande. Zoom pelos botões, pela rodinha, por pinça ou pelas teclas `+`, `-` e `0`. Arraste para mover. **Seguir peão** acompanha a jogada.
 - **Os outros** usam o celular como controle: saldo, jogada da vez, suas casas e jogadores.
-- O botão **Ver tabuleiro** ou **Usar como controle** troca o modo em qualquer aparelho.
+- No monitor, o controle fica ao lado do tabuleiro. **Esconder controle** (ou a tecla `C`) liga e desliga; escondido, o botão fica amarelo quando a partida espera por você.
+- No celular, **Ver tabuleiro** e **Usar como controle** trocam o modo.
 
 ## Regras da casa
 
@@ -88,8 +89,3 @@ Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.d
 - `src/servidor.js`: sessões, permissões, transações e tempo real. Usa o mesmo `motor.js` e é ele que decide tudo.
 - Cada aparelho cria uma chave aleatória, guardada só nele. O servidor guarda apenas o resumo dela.
 - Quem prefere menos movimento no sistema vê só transições suaves.
-
-## Telas
-
-- No monitor, o tabuleiro tem o controle ao lado. O botão "Esconder controle" (ou a tecla C) liga e desliga; escondido, ele fica amarelo quando for a sua vez.
-- No celular, o aparelho vira só o controle. "Ver tabuleiro" mostra o mapa.
