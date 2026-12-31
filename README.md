@@ -88,3 +88,8 @@ Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.d
 - `src/servidor.js`: sessões, permissões, transações e tempo real. Usa o mesmo `motor.js` e é ele que decide tudo.
 - Cada aparelho cria uma chave aleatória, guardada só nele. O servidor guarda apenas o resumo dela.
 - Quem prefere menos movimento no sistema vê só transições suaves.
+
+## Telas
+
+- No monitor, o tabuleiro tem o controle ao lado. O botão "Esconder controle" (ou a tecla C) liga e desliga; escondido, ele fica amarelo quando for a sua vez.
+- No celular, o aparelho vira só o controle. "Ver tabuleiro" mostra o mapa.

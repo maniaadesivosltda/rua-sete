@@ -28,6 +28,7 @@
       <button data-zoom="cheia">Tela cheia</button>
     </div>
     <span id="rede" role="status"></span>
+    <button id="ver-lateral" class="leve" aria-controls="lateral" title="Tecla C"></button>
     <button id="ver-modo" class="leve"></button>
     <button id="ver-extrato" class="leve">Extrato</button>
     <button id="ver-admin" class="leve" hidden>Administrar</button>
@@ -47,16 +48,18 @@
         </div>
       </div>
     </section>
+    <aside id="lateral" aria-label="Controle"><div id="painel">
     <section id="eu" aria-label="Você"></section>
     <section id="acoes" aria-label="Sua jogada"></section>
     <section id="jogadores" aria-label="Jogadores"></section>
     <section id="posses" aria-label="Suas propriedades"></section>
+    </div>
+    <nav id="abas" aria-label="Abas do controle">
+      <button data-aba="jogar">Jogar</button>
+      <button data-aba="posses">Minhas casas</button>
+      <button data-aba="jogadores">Jogadores</button>
+    </nav></aside>
   </main>
-  <nav id="abas" aria-label="Controle">
-    <button data-aba="jogar">Jogar</button>
-    <button data-aba="posses">Minhas casas</button>
-    <button data-aba="jogadores">Jogadores</button>
-  </nav>
 </div>
 <div id="palco-controle"></div>
 <dialog id="janela"><button class="fechar" aria-label="Fechar">×</button><div id="conteudo"></div></dialog>

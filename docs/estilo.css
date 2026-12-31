@@ -1,7 +1,7 @@
 :root {
   --noite: #1c2350; --noite-2: #2a3268; --noite-3: #3a4482; --papel: #fff; --papel-2: #e6e9f7; --tinta: #1a1f42; --sol: #ffc53d; --sol-2: #d48f0b; --brasa: #e2483d; --brasa-2: #a52a21;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --telha: #a0603f; --ceu: #5bb4e5; --rosa: #e8629c; --laranja: #f28a2e; --vermelho: #d93a3a; --amarelo: #f3c91f; --verde: #2f9e5b; --roxo: #6c4fc0;
+  --telha: #a0603f; --ceu: #5bb4e5; --rosa: #e8629c; --laranja: #f28a2e; --vermelho: #d93a3a; --amarelo: #f3c91f; --verde: #2f9e5b; --roxo: #2b50b8;
   font: 16px/1.4 "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif; color: #fff; background: var(--noite);
 }
 * { box-sizing: border-box; margin: 0; }
@@ -50,8 +50,9 @@ header button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
 .casa .arte { position: relative; flex: 0 0 54%; min-width: 0; min-height: 0; background: var(--g, #dde4fb); overflow: hidden; }
 .casa .cenario { position: absolute; inset: 5%; width: 90%; height: 90%; }
 .casa .frente { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 1%; padding: 2% 0; }
-.casa .frente:not(:empty) { background: #1a1f42d9; }
-.casa .frente svg { width: 21%; } .casa .frente svg:only-child { width: 34%; }
+.casa .frente:not(:empty) { background: #f3f8ee; border-top: 1px solid var(--tinta); }
+.casa .frente svg { width: 22%; } .casa .frente svg:only-child { width: 40%; }
+.casa:is(.esquerda, .direita) .frente { flex-wrap: wrap; } .casa:is(.esquerda, .direita) .frente svg { width: 33%; } .casa:is(.esquerda, .direita) .frente svg:only-child { width: 48%; }
 .casa .texto { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25cqw; padding: .2cqw; }
 .casa .nome { font-size: 1.36cqw; line-height: 1.02; font-weight: 700; }
 .casa .preco { font-size: 1.3cqw; line-height: 1; font-weight: 800; color: #4b528a; }
@@ -117,6 +118,7 @@ header button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
 #posses .lista { display: flex; flex-wrap: wrap; gap: 8px; }
 .ficha { background: #fff; color: var(--tinta); border-left: 12px solid var(--g, #7f87b8); padding: 7px 12px; font-size: .92rem; border-radius: 8px; box-shadow: none; text-align: left; }
 .ficha small { display: block; font-weight: 500; }
+.ficha:has(.feitas) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; } .feitas { grid-area: 1 / 2 / 3 / 3; display: flex; gap: 3px; } .feitas svg { height: 24px; }
 .ficha.hipotecada { background: #c3c7dd; }
 input, select { background: #fff; color: var(--tinta); border: 2px solid #9ba2cf; border-radius: 10px; padding: 9px; min-height: 46px; max-width: 100%; }
 
@@ -137,7 +139,14 @@ dialog button.leve, .fechar { background: var(--papel-2); color: var(--tinta); b
 .marcar { display: flex; flex-wrap: wrap; gap: 0 18px; }
 input[type=checkbox] { min-height: 0; width: 24px; height: 24px; flex: none; accent-color: var(--roxo); }
 .lados input[type=number] { width: 100%; }
-.faixa { height: 150px; margin: -24px -24px 18px; padding: 10px; }
+/* Título de posse, como nas cartas dos tabuleiros clássicos */
+.titulo { border: 3px solid var(--tinta); border-radius: 12px; overflow: hidden; margin-right: 58px; padding: 6px; text-align: center; }
+.placa h2 { margin: 0; } .titulo .placa { background: var(--g, #dde4fb); color: var(--gl, var(--tinta)); border: 2px solid var(--tinta); border-radius: 6px; padding: 10px; }
+.placa small { display: block; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.titulo .placa h2 { text-transform: uppercase; } .titulo p { font-weight: 600; margin: 10px 8px; } .titulo table { width: calc(100% - 16px); margin: 0 8px 4px; text-align: left; }
+#conteudo .retrato { position: relative; height: 130px; padding: 8px; margin-top: 6px; border-radius: 6px; }
+.obras { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 6px; padding: 5px; background: #f3f8eee6; } #conteudo .obras svg { width: 34px; height: 30px; margin: 0; }
+.titulo td { padding: 7px 8px; } tr.atual td { background: #fff1c4; font-weight: 800; }
 .cartao .retrato { height: 120px; margin: -18px -20px 16px; padding: 8px; }
 #aviso { position: fixed; left: 50%; top: 14px; z-index: 20; transform: translate(-50%, -160%); background: #fff; color: var(--tinta); border-left: 8px solid var(--brasa); font-weight: 600; padding: 12px 16px; border-radius: 10px; width: max-content; max-width: 92vw; box-shadow: 0 8px 24px #0009; opacity: 0; pointer-events: none; transition: transform 260ms var(--ease-out), opacity 260ms var(--ease-out); }
 #aviso.on { transform: translate(-50%, 0); opacity: 1; }
@@ -145,15 +154,13 @@ input[type=checkbox] { min-height: 0; width: 24px; height: 24px; flex: none; acc
 .nota { position: absolute; left: 0; top: 0; background: #1f9d5c; color: #fff; font-weight: 800; font-size: 1.15rem; padding: 7px 16px; border-radius: 6px; border: 3px solid #c9f3db; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Modo mesa */
-#eu, #abas { display: none; }
+#eu, #abas { display: none; } #lateral, #painel { display: contents; }
 body[data-modo=mesa] main { display: grid; gap: 10px; padding: 0 10px 14px; }
 body[data-modo=mesa] #mesa { height: calc(100vw - 8px); max-height: 76dvh; }
 @media (min-width: 900px) {
   body[data-modo=mesa] #jogo { height: 100dvh; display: flex; flex-direction: column; }
-  body[data-modo=mesa] main { flex: 1; min-height: 0; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 340px; gap: 14px; padding: 0 14px 14px; }
-  body[data-modo=mesa] #mesa { grid-area: 1 / 1 / 4 / 2; height: auto; max-height: none; }
-  body[data-modo=mesa] #acoes { grid-area: 1 / 2; } body[data-modo=mesa] #jogadores { grid-area: 2 / 2; }
-  body[data-modo=mesa] #posses { grid-area: 3 / 2; overflow: auto; }
+  body[data-modo=mesa] main { flex: 1; min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 14px; padding: 0 14px 14px; }
+  body[data-modo=mesa] #mesa { height: auto; max-height: none; }
 }
 body[data-modo=controle] #zoom { display: none; }
 
@@ -163,11 +170,13 @@ body[data-modo=controle] #mesa { display: none; }
 body[data-modo=controle] header { padding: 8px 12px 6px; }
 body[data-modo=controle] header button { padding: 6px 11px; font-size: .88rem; }
 body[data-modo=controle] header .marca { font-size: 1.35rem; }
-body[data-modo=controle] main { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 12px; }
+body[data-modo=controle] main { flex: 1; min-height: 0; display: flex; }
+body[data-painel=controle] #lateral { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+body[data-painel=controle] #painel { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 12px; }
 #eu .topo { display: flex; align-items: center; gap: 12px; background: var(--cor); color: var(--letra); border-radius: 16px; padding: 12px 16px; }
 #eu .topo b { font-size: 1.15rem; flex: 1; } #eu .topo .peao { background: #fff; color: var(--tinta); }
 #eu .saldo { font-size: 2rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-body[data-modo=controle] #eu { display: grid; gap: 12px; }
+body[data-painel=controle] #eu { display: grid; gap: 12px; }
 .visor { display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; background: var(--noite-2); border-radius: 16px; padding: 20px 14px; min-height: 178px; }
 .visor .frase { font-size: 1.55rem; font-weight: 800; line-height: 1.15; text-wrap: balance; }
 .visor .onde { display: flex; align-items: center; gap: 12px; text-align: left; font-weight: 700; background: #fff; color: var(--tinta); border-radius: 12px; overflow: hidden; padding-right: 16px; line-height: 1.2; }
@@ -175,18 +184,36 @@ body[data-modo=controle] #eu { display: grid; gap: 12px; }
 .pares { display: flex; gap: 12px; }
 .pares span { width: 52px; height: 52px; background: #fff; border-radius: 12px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 8px; }
 .pares i { width: 9px; height: 9px; margin: auto; border-radius: 50%; background: var(--brasa); }
-body[data-modo=controle] .minha-vez .visor { background: #fff; color: var(--tinta); }
-body[data-modo=controle] .minha-vez .pares span { box-shadow: inset 0 0 0 2px #c9cde6; } body[data-modo=controle] .minha-vez .onde { background: var(--papel-2); }
-body[data-modo=controle] #acoes { background: none; padding: 0; }
-body[data-modo=controle] #acoes button { min-height: 58px; font-size: 1.05rem; }
-body[data-modo=controle] #acoes button.principal { min-height: 104px; font-size: 1.7rem; border-radius: 22px; box-shadow: 0 8px 0 var(--sol-2); }
-body[data-modo=controle] #acoes button.principal:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 var(--sol-2); }
-body[data-modo=controle] #posses .lista { display: grid; } body[data-modo=controle] .ficha { font-size: 1.1rem; padding: 11px 14px; }
-body[data-modo=controle] .pessoa { padding: 12px 14px; }
-body[data-modo=controle][data-aba=jogar] :is(#jogadores, #posses), body[data-modo=controle]:not([data-aba=jogar]) :is(.visor, #acoes), body[data-modo=controle][data-aba=posses] #jogadores, body[data-modo=controle][data-aba=jogadores] #posses { display: none; }
-body[data-modo=controle] #abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); background: #10143a; }
+body[data-painel=controle] .minha-vez .visor { background: #fff; color: var(--tinta); }
+body[data-painel=controle] .minha-vez .pares span { box-shadow: inset 0 0 0 2px #c9cde6; } body[data-painel=controle] .minha-vez .onde { background: var(--papel-2); }
+body[data-painel=controle] #acoes { background: none; padding: 0; }
+body[data-painel=controle] #acoes button { min-height: 58px; font-size: 1.05rem; }
+body[data-painel=controle] #acoes button.principal { min-height: 104px; font-size: 1.7rem; border-radius: 22px; box-shadow: 0 8px 0 var(--sol-2); }
+body[data-painel=controle] #acoes button.principal:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 var(--sol-2); }
+body[data-painel=controle] #posses .lista { display: grid; } body[data-painel=controle] .ficha { font-size: 1.1rem; padding: 11px 14px; }
+body[data-painel=controle] .pessoa { padding: 12px 14px; }
+body[data-painel=controle][data-aba=jogar] :is(#jogadores, #posses), body[data-painel=controle]:not([data-aba=jogar]) :is(.visor, #acoes), body[data-painel=controle][data-aba=posses] #jogadores, body[data-painel=controle][data-aba=jogadores] #posses { display: none; }
+body[data-painel=controle] #abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); background: #10143a; }
 #abas button { background: none; color: #fff; box-shadow: none; padding: 6px 4px; min-height: 52px; font-size: .95rem; }
 #abas button[aria-current=true] { background: #fff; color: var(--tinta); }
+
+/* Controle ao lado do tabuleiro, no monitor */
+@media (min-width: 900px) {
+  body[data-modo=mesa] #lateral { width: 360px; background: #161b41; border-radius: 16px; overflow: hidden; }
+  body[data-modo=mesa] #painel { padding: 12px; }
+  body[data-modo=mesa] #eu .topo { padding: 10px 14px; } body[data-modo=mesa] #eu .saldo { font-size: 1.8rem; }
+  body[data-modo=mesa] .visor { min-height: 0; padding: 14px 12px; gap: 10px; } body[data-modo=mesa] .visor .frase { font-size: 1.35rem; }
+  body[data-modo=mesa] .pares span { width: 42px; height: 42px; padding: 6px; border-radius: 10px; } body[data-modo=mesa] .pares i { width: 7px; height: 7px; }
+  body[data-modo=mesa] .visor .onde .retrato { width: 74px; height: 56px; }
+  body[data-modo=mesa][data-painel=controle] #acoes button { min-height: 50px; font-size: 1rem; }
+  body[data-modo=mesa][data-painel=controle] #acoes button.principal { min-height: 84px; font-size: 1.45rem; }
+  /* Na aba Jogar, o saldo de todos aparece resumido: o dinheiro voa de um para o outro */
+  body[data-modo=mesa][data-painel=controle][data-aba=jogar] #jogadores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: auto; }
+  body[data-modo=mesa][data-aba=jogar] .pessoa { display: flex; gap: 7px; padding: 6px 8px; }
+  body[data-modo=mesa][data-aba=jogar] .pessoa :is(b, .grupos) { display: none; }
+  body[data-modo=mesa][data-aba=jogar] .pessoa .peao { width: 28px; height: 28px; font-size: .75rem; }
+  body[data-modo=mesa][data-aba=jogar] .pessoa .saldo { font-size: .88rem; white-space: nowrap; }
+}
 
 @media (hover: hover) and (pointer: fine) {
   button:hover:not(:disabled):not(.casa) { background: #ffd363; }
@@ -199,7 +226,8 @@ body[data-modo=controle] #abas { display: grid; grid-template-columns: repeat(3,
   #zoom button:hover:not([aria-pressed=true]) { background: #343d80 !important; } #abas button:hover:not([aria-current=true]) { background: #2a3268 !important; }
 }
 @media (max-width: 899px) {
-  #mesa:not(.perto) .casa .texto { display: none; } #mesa:not(.perto) .casa .arte { flex-basis: 100%; }
+  #mesa:not(.perto) .casa .texto { display: none; } #mesa:not(.perto) .casa .arte { flex-basis: 100%; } #mesa:not(.perto) .casa.baixo .frente { bottom: 14%; }
+  #mesa:not(.perto) .casa:is(.esquerda, .direita) .frente svg { width: 21%; }
   .casa.baixo .dono, .casa.cima .dono { height: 14%; } .casa.esquerda .dono, .casa.direita .dono { width: 14%; }
   .cartao { width: 78cqw; } #zoom [data-zoom=cheia] { display: none; }
 }
