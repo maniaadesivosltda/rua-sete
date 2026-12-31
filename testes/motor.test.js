@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { jogar, administrar, calcularAluguel, custoQuitar, Recusa } from '../docs/motor.js';
-import { CASAS } from '../docs/tabuleiro.js';
+import { CASAS, CARTAS, LINHAS, deSorte } from '../docs/tabuleiro.js';
 
 const zero = { rng: () => 0, agora: 0 };
 const dados = (...d) => ({ rng: () => d.shift() - 1, agora: 0 });
@@ -114,7 +114,7 @@ test('venda ao banco: só devendo, pelo preço do tabuleiro', () => {
   assert.deepEqual([e.jogadores[0].saldo, e.props[5]], [230, undefined]);
 });
 
-test('prisão: casa, três duplas, carta, dupla e terceira tentativa', () => {
+test('prisão: casa, três duplas, carta, dupla, pagar em qualquer rodada e ser obrigado na terceira', () => {
   let e = mesa(); e.jogadores[0].pos = 27;
   e = faz(e, 'Miguel', 'rolar', {}, dados(1, 2));
   assert.deepEqual([e.jogadores[0].pos, e.jogadores[0].preso, e.fase], [10, 1, 'fim']);
@@ -122,16 +122,61 @@ test('prisão: casa, três duplas, carta, dupla e terceira tentativa', () => {
   assert.equal(faz(t, 'Miguel', 'rolar', {}, dados(2, 2)).jogadores[0].preso, 1);
 
   const p = mesa(); Object.assign(p.jogadores[0], { pos: 10, preso: 1 });
-  recusa(() => faz(p, 'Miguel', 'fianca'), /desconhecida/);
   recusa(() => faz(p, 'Miguel', 'usarCarta'), /carta/);
   p.jogadores[0].cartas = ['correio'];
   assert.equal(faz(p, 'Miguel', 'usarCarta').jogadores[0].preso, 0);
   const d = faz(p, 'Miguel', 'rolar', {}, dados(5, 5));
   assert.deepEqual([d.jogadores[0].pos, d.jogadores[0].preso, d.rolarDeNovo], [20, 0, false]);
   assert.deepEqual([faz(p, 'Miguel', 'rolar', {}, dados(1, 2)).jogadores[0].preso], [2]);
-  p.jogadores[0].preso = 3;
-  const s = faz(p, 'Miguel', 'rolar', {}, dados(4, 6));
-  assert.deepEqual([s.jogadores[0].pos, s.jogadores[0].saldo], [20, 2450]);
+  for (const preso of [1, 2, 3]) {
+    p.jogadores[0].preso = preso;
+    const s = faz(p, 'Miguel', 'pagarFianca');
+    assert.deepEqual([s.jogadores[0].preso, s.jogadores[0].saldo, s.fase], [0, 2450, 'rolar']);
+    assert.equal(faz(s, 'Miguel', 'rolar', {}, dados(4, 6)).jogadores[0].pos, 20);
+  }
+  recusa(() => faz(p, 'Miguel', 'rolar', {}, dados(5, 5)), /Última rodada/);
+  recusa(() => faz(mesa(), 'Miguel', 'pagarFianca'), /Detenção/);
+  p.jogadores[0].saldo = 20;
+  const q = faz(p, 'Miguel', 'pagarFianca');
+  assert.deepEqual([q.dividas[0].valor, q.jogadores[0].saldo], [50, 20]);
+  recusa(() => faz(q, 'Miguel', 'rolar'), /dívida/);
+});
+
+test('carta: só vira no botão, sorte recebe dos outros, azar paga', () => {
+  const e = mesa(); e.jogadores[0].pos = 4;
+  const c = faz(e, 'Miguel', 'rolar', {}, dados(1, 2));
+  assert.deepEqual([c.jogadores[0].pos, c.fase, c.jogadores[0].saldo], [7, 'carta', 2500]);
+  recusa(() => faz(c, 'Miguel', 'encerrarVez'), /Termine/);
+  recusa(() => faz(c, 'Bruno', 'virarCarta'), /sua vez/);
+  recusa(() => faz(e, 'Miguel', 'virarCarta'), /carta/);
+  const tira = (teste) => {
+    const n = CARTAS.correio.findIndex(teste); const x = structuredClone(c);
+    x.baralhos.correio = [n, ...x.baralhos.correio.filter((k) => k !== n)];
+    return jogar(x, 'Miguel', { tipo: 'virarCarta' }, zero);
+  };
+  const s = tira((k) => k.cada === 25);
+  assert.deepEqual(s.estado.jogadores.map((j) => j.saldo), [2550, 2475, 2475]);
+  assert.deepEqual([s.estado.fase, s.eventos[0].sorte], ['fim', true]);
+  const a = tira((k) => k.valor === -50);
+  assert.deepEqual([a.estado.jogadores[0].saldo, a.eventos[0].sorte], [2450, false]);
+  recusa(() => faz(a.estado, 'Miguel', 'virarCarta'), /carta/);
+  const todas = Object.values(CARTAS).flat(); const conta = (f) => todas.filter(f).length;
+  assert.deepEqual([todas.length, conta(deSorte), conta((k) => k.cada > 0), conta((k) => k.valor < 0)], [32, 18, 8, 8]);
+  const d = structuredClone(c); d.rolarDeNovo = true;
+  assert.equal(faz(d, 'Miguel', 'virarCarta', {}, zero).versao, d.versao + 1);
+});
+
+test('completar uma linha vence na hora; com dívida aberta, espera', () => {
+  assert.deepEqual(LINHAS.map((l) => l.casas.length), [6, 8, 8, 6]);
+  const e = mesa(); dar(e, 'Miguel', ...LINHAS[0].casas.filter((i) => i !== 3));
+  const v = faz(faz(e, 'Miguel', 'rolar', {}, dados(1, 2)), 'Miguel', 'comprar');
+  assert.deepEqual([v.status, v.vencedor, v.linha], ['encerrada', 'Miguel', 'de baixo']);
+  recusa(() => faz(v, 'Miguel', 'encerrarVez'), /andamento/);
+  const d = mesa(); dar(d, 'Bruno', ...LINHAS[3].casas); d.fase = 'fim';
+  d.dividas = [{ de: 'Miguel', para: 'Bruno', valor: 10, motivo: 'x' }, { de: 'Carol', para: null, valor: 10, motivo: 'x' }];
+  const p = faz(d, 'Miguel', 'pagar');
+  assert.equal(p.status, 'ativa');
+  assert.equal(faz(p, 'Carol', 'pagar').vencedor, 'Bruno');
 });
 
 test('dívida bloqueia a vez e pode ser paga com hipoteca', () => {

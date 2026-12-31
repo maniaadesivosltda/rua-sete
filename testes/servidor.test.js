@@ -7,7 +7,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { iniciar } from '../src/servidor.js';
-import { CASAS, NOMES, GRUPOS } from '../docs/tabuleiro.js';
+import { CASAS, NOMES, GRUPOS, LINHAS } from '../docs/tabuleiro.js';
 import { doGrupo, valorHipoteca } from '../docs/motor.js';
 
 // Gerador fixo, para a partida ser sempre a mesma.
@@ -108,7 +108,7 @@ test('compra enviada duas vezes: só uma vale', async (t) => {
   let e = await g.Miguel.estado();
   for (let i = 0; e.fase !== 'comprar'; i++) {
     assert.ok(i < 40);
-    await g[e.jogadores[e.vez].nome].jogar(e.dividas.length ? 'pagar' : e.fase === 'rolar' ? 'rolar' : 'encerrarVez');
+    await g[e.jogadores[e.vez].nome].jogar(e.dividas.length ? 'pagar' : e.fase === 'carta' ? 'virarCarta' : e.fase !== 'rolar' ? 'encerrarVez' : e.jogadores[e.vez].preso === 3 ? 'pagarFianca' : 'rolar');
     e = await g.Miguel.estado();
   }
   const j = e.jogadores[e.vez];
@@ -151,7 +151,8 @@ async function passo(g, e) {
   if (e.trocas.length) return g[e.trocas[0].para].jogar('responderTroca', { troca: e.trocas[0].id, aceitar: true });
   const j = e.jogadores[e.vez]; const p = g[j.nome];
   if (e.fase === 'comprar') return p.jogar(j.saldo >= CASAS[j.pos].preco ? 'comprar' : 'recusar');
-  if (e.fase === 'rolar') return p.jogar('rolar');
+  if (e.fase === 'carta') return p.jogar('virarCarta');
+  if (e.fase === 'rolar') return p.jogar(j.preso === 3 ? 'pagarFianca' : 'rolar');
   for (const grupo of Object.keys(GRUPOS)) {
     const ps = doGrupo(grupo); const meus = ps.filter((i) => dono(i) === j.nome);
     if (meus.length === ps.length && ps.every((i) => !e.props[i].hipotecada)) {
@@ -185,8 +186,8 @@ test('7 sessões vão da entrada à vitória vendo o mesmo estado, com queda e r
     assert.ok(e.jogadores.every((j) => j.saldo >= 0));
     if (e.dividas.length) vistos.add('dívida'); if (e.trocas.length) vistos.add('troca');
     if (n % 25 === 0) await iguais();
-    if (n === 60) { g.Carol.desligar(); await g.Carol.ouvir(); await iguais(); }
-    if (n === 90) {
+    if (n === 30) { g.Carol.desligar(); await g.Carol.ouvir(); await iguais(); }
+    if (n === 45) {
       await a.reiniciar();
       for (const p of Object.values(g)) await p.ouvir();
       assert.deepEqual(await g.Daniel.estado(), e);
@@ -195,7 +196,8 @@ test('7 sessões vão da entrada à vitória vendo o mesmo estado, com queda e r
     }
   }
   await iguais();
-  assert.equal(e.jogadores.filter((j) => !j.falido).length, 1);
-  assert.equal(e.vencedor, e.jogadores.find((j) => !j.falido).nome);
+  assert.ok(n > 45, 'a partida acabou antes da queda e do reinício');
+  if (e.linha) assert.ok(LINHAS.find((l) => l.nome === e.linha).casas.every((i) => e.props[i].dono === e.vencedor));
+  else assert.deepEqual(e.jogadores.filter((j) => !j.falido).map((j) => j.nome), [e.vencedor]);
   t.diagnostic(`${n} jogadas, venceu ${e.vencedor}; apareceram: ${[...vistos].join(', ')}`);
 });

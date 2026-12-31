@@ -1,5 +1,5 @@
 // Regras do jogo. Funções puras: recebem o estado, devolvem um estado novo e os eventos.
-import { CASAS, GRUPOS, CARTAS, REGRAS, NOMES } from './tabuleiro.js';
+import { CASAS, GRUPOS, CARTAS, REGRAS, NOMES, LINHAS, deSorte } from './tabuleiro.js';
 
 export class Recusa extends Error {}
 const exigir = (ok, msg) => { if (!ok) throw new Recusa(msg); };
@@ -77,7 +77,7 @@ class Mesa {
     if (casa.tipo === 'va-detencao') return this.prender(j);
     if (casa.tipo === 'imposto') return this.cobrar(j.nome, null, casa.valor, casa.nome);
     if (casa.tipo === 'restituicao') return this.dinheiro(null, j.nome, casa.valor, casa.nome);
-    if (casa.tipo === 'carta') return this.carta(j, casa.baralho);
+    if (casa.tipo === 'carta') { e.fase = 'carta'; return; }
     if (!compravel(j.pos)) return;
     const p = e.props[j.pos];
     if (!p) { e.fase = 'comprar'; return; }
@@ -89,7 +89,7 @@ class Mesa {
     const n = pilha.shift();
     const c = CARTAS[baralho][n];
     if (c.livre) j.cartas.push(baralho); else pilha.push(n);
-    this.ev('carta', { quem: j.nome, baralho, texto: c.texto, valor: c.valor ?? null });
+    this.ev('carta', { quem: j.nome, baralho, texto: c.texto, icone: c.icone, sorte: deSorte(c), valor: c.valor ?? null, cada: c.cada ?? null });
     const motivo = CASAS[j.pos].nome + ': ' + c.texto;
     if (c.valor > 0) this.dinheiro(null, j.nome, c.valor, motivo);
     if (c.valor < 0) this.cobrar(j.nome, null, -c.valor, motivo);
@@ -111,6 +111,15 @@ class Mesa {
     do e.vez = (e.vez + 1) % e.jogadores.length; while (this.atual.falido);
     Object.assign(e, { fase: 'rolar', duplas: 0, rolarDeNovo: false });
     this.ev('vez', { quem: this.atual.nome });
+  }
+  // Completar uma linha vence. Com dívida em aberto, espera ela ser resolvida.
+  conferirLinha() {
+    const { e } = this;
+    if (e.status !== 'ativa' || e.dividas.length) return;
+    const linha = LINHAS.find(({ casas }) => e.props[casas[0]] && casas.every((i) => e.props[i]?.dono === e.props[casas[0]].dono));
+    if (!linha) return;
+    Object.assign(e, { status: 'encerrada', fase: 'fim', vencedor: e.props[linha.casas[0]].dono, linha: linha.nome, trocas: [] });
+    this.ev('vitoria', { quem: e.vencedor, linha: linha.nome });
   }
   devolverCartaLivre(baralho) {
     this.e.baralhos[baralho].push(CARTAS[baralho].findIndex((c) => c.livre));
@@ -166,14 +175,14 @@ const ACOES = {
   rolar(m, j) {
     const { e } = m;
     exigir(e.fase === 'rolar', 'Agora não é hora de rolar os dados.');
+    exigir(!(j.preso >= 3), 'Última rodada na Detenção: pague para sair.');
     const d = [m.rng(6) + 1, m.rng(6) + 1];
     const dupla = d[0] === d[1];
     e.dados = d;
     e.rolarDeNovo = false;
     m.ev('dados', { quem: j.nome, dados: d });
     if (j.preso) {
-      if (!dupla && j.preso < 3) { j.preso++; e.fase = 'fim'; return; }
-      if (!dupla) m.cobrar(j.nome, null, REGRAS.fianca, 'Fiança');
+      if (!dupla) { j.preso++; e.fase = 'fim'; return; }
       j.preso = 0;
       m.ev('solto', { quem: j.nome });
       return m.andar(j, d[0] + d[1]);
@@ -181,6 +190,18 @@ const ACOES = {
     if (dupla && ++e.duplas === 3) return m.prender(j);
     e.rolarDeNovo = dupla;
     m.andar(j, d[0] + d[1]);
+  },
+  virarCarta(m, j) {
+    const { e } = m;
+    exigir(e.fase === 'carta', 'Não há carta para virar agora.');
+    e.fase = e.rolarDeNovo ? 'rolar' : 'fim';
+    m.carta(j, CASAS[j.pos].baralho);
+  },
+  pagarFianca(m, j) {
+    exigir(m.e.fase === 'rolar' && j.preso, 'Você não está na Detenção.');
+    m.cobrar(j.nome, null, REGRAS.fianca, 'Saída da Detenção');
+    j.preso = 0;
+    m.ev('solto', { quem: j.nome });
   },
   usarCarta(m, j) {
     exigir(m.e.fase === 'rolar' && j.preso, 'Você não está na Detenção.');
@@ -296,7 +317,7 @@ const ACOES = {
     m.ev('troca', { quem: t.de, para: t.para });
   },
 };
-const DA_VEZ = new Set(['rolar', 'usarCarta', 'comprar', 'recusar', 'construir', 'quitar', 'encerrarVez']);
+const DA_VEZ = new Set(['rolar', 'virarCarta', 'pagarFianca', 'usarCarta', 'comprar', 'recusar', 'construir', 'quitar', 'encerrarVez']);
 // Não depende da versão do estado: já traz o próprio alvo.
 export const SEM_VERSAO = new Set(['responderTroca']);
 
@@ -315,6 +336,7 @@ export function jogar(estado, nome, acao, { rng }) {
   }
   if ('pos' in acao) exigir(inteiro(acao.pos, 0, 39), 'Casa inválida.');
   ACOES[tipo](m, j, acao);
+  m.conferirLinha();
   return fechar(m);
 }
 

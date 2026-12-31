@@ -74,23 +74,25 @@ Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.d
 
 ## Regras
 
-Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preços e textos próprios.
+Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preços e textos próprios. A Detenção, as cartas e a vitória por linha são regras da turma.
 
 - Cada um começa com R$ 2.500 e ganha R$ 200 ao passar pela Largada: a mesma proporção de 25.000 e 2.000 do manual.
 - Quem cai em propriedade vaga compra ou não compra. Sem compra, ela continua vaga.
 - O aluguel é o do título; ter a cor inteira só libera construir, por igual, até 4 casas e um hotel. O banco tem 80 peças.
 - São 6 companhias: cobram os dados vezes a taxa (R$ 50 os transportes, R$ 40 os serviços), e o dobro de quem tem as 6. As taxas não estão no manual.
 - Hipoteca paga metade do preço; recuperar custa 20% a mais, só na própria vez.
-- Detenção: sai com dupla, com carta, ou pagando R$ 50 depois da 3ª tentativa sem dupla.
+- Detenção: até 3 rodadas. Em cada uma a pessoa paga R$ 50 e sai, ou fica e tenta uma dupla, que solta de graça. Na 3ª é obrigada a pagar. A carta de saída vale em qualquer uma.
+- Sorte ou Azar: a pessoa da vez aperta **Virar carta**. São 32: sorte costuma trazer dinheiro dos outros jogadores; azar costuma ser imposto. A cena da carta tem profundidade: mexe ao inclinar o celular ou mover o cursor. No iPhone, a pessoa precisa permitir o sensor de movimento.
 - Quem deve pode vender obras pela metade, hipotecar, negociar ou vender a propriedade ao banco pelo preço do tabuleiro.
 - Não vale dar nem emprestar dinheiro: troca com dinheiro precisa de propriedade ou carta em volta.
 - Falência: o credor fica com o dinheiro e as propriedades livres; as hipotecadas voltam ao banco, que repassa o que ainda valem. Se a dívida é com o banco, tudo volta a ficar vago.
-- Vence quem sobrar. Se Miguel encerrar antes, aparece a lista por patrimônio.
+- Vence quem completar uma linha (todas as propriedades de um lado do tabuleiro, de canto a canto; `LINHAS` em `tabuleiro.js`) ou quem sobrar. Com dívida em aberto, a vitória por linha espera ela ser resolvida. Se Miguel encerrar antes, aparece a lista por patrimônio.
 
 ## Código
 
 - `docs/`: o site, publicado pelo GitHub Pages. `tabuleiro.js` tem casas, preços e cartas; `motor.js`, as regras; `arte.js`, as ilustrações; `icones/`, os ícones Fluent Emoji 3D da Microsoft (licença MIT, em `icones/LICENCA.txt`); `cenas/`, o cenário, as casas e os ícones recortados das imagens que o Miguel gerou no ChatGPT; `som.js`, efeitos e música feitos na hora pelo navegador (sem arquivo de som); `app.js`, telas e animações.
 - O botão **Som** liga e desliga a música e os efeitos e guarda a escolha no aparelho. A música vem ligada só no tabuleiro; o celular começa só com efeitos. O navegador libera o som depois do primeiro toque na página.
+- Animações seguem a preferência de menos movimento do sistema; **Som > Animações** liga ou desliga só no jogo. Dinheiro que entra e sai anima e toca som no aparelho de quem recebeu ou pagou, e no tabuleiro.
 - `src/servidor.js`: sessões, permissões, transações e tempo real. Usa o mesmo `motor.js` e é ele que decide tudo.
 - Cada aparelho cria uma chave aleatória, guardada só nele. O servidor guarda apenas o resumo dela.
 - Quem prefere menos movimento no sistema vê só transições suaves.

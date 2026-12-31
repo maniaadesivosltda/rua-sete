@@ -20,7 +20,7 @@ const rua = (nome, grupo, preco, base) => ({
 });
 const transporte = (nome) => ({ tipo: 'transporte', nome, preco: 200, taxa: 50 });
 const servico = (nome) => ({ tipo: 'servico', nome, preco: 150, taxa: 40 });
-const carta = (baralho, icone) => ({ tipo: 'carta', nome: baralho === 'correio' ? 'Correio' : 'Fofoca', baralho, icone });
+const carta = (baralho, icone) => ({ tipo: 'carta', nome: 'Sorte ou Azar', baralho, icone });
 
 export const CASAS = [
   { tipo: 'largada', nome: 'Largada' },
@@ -65,41 +65,48 @@ export const CASAS = [
   rua('Iatu Power Shopping', 'roxo', 400, 45),
 ];
 
+// Uma linha é um lado do tabuleiro, de canto a canto. Quem tem todas as propriedades dela vence.
+export const LINHAS = ['de baixo', 'da esquerda', 'de cima', 'da direita'].map((nome, lado) => ({
+  nome, casas: CASAS.flatMap((c, i) => (c.preco && Math.floor(i / 10) === lado ? [i] : [])),
+}));
+
+// "cada" é o valor recebido de cada jogador (ou pago a cada um, se negativo).
 export const CARTAS = {
   correio: [
-    { texto: 'Chegou um cartão-postal da Largada. Vá até lá.', ir: 0 },
-    { texto: 'Liquidação! Corra para o Iatu Power Shopping.', ir: 39 },
-    { texto: 'A feira precisa de ajuda. Vá ao Largo da Feira.', ir: 24 },
-    { texto: 'Seu bilhete vale para o próximo transporte.', irProximo: 'transporte' },
-    { texto: 'O carteiro errou o endereço. Volte 3 casas.', voltar: 3 },
-    { texto: 'Intimação: vá direto para a Detenção.', deter: true },
-    { texto: 'Habeas corpus pelo correio. Guarde para sair da Detenção.', livre: true },
-    { texto: 'A tia mandou um envelope gordo.', valor: 150 },
-    { texto: 'Reembolso de uma compra que você nem lembrava.', valor: 50 },
-    { texto: 'Multa por estacionar em cima da calçada.', valor: -40 },
-    { texto: 'Vistoria nas obras: 25 por casa e 100 por hotel.', reparo: [25, 100] },
-    { texto: 'Você perdeu a aposta do bolão. Pague 25 a cada um.', cada: -25 },
-    { texto: 'Chegou o décimo terceiro.', valor: 100 },
-    { texto: 'O boleto do condomínio venceu ontem.', valor: -50 },
-    { texto: 'Venderam sua bicicleta velha pela internet.', valor: 45 },
-    { texto: 'Conta de luz com bandeira vermelha.', valor: -30 },
+    { icone: 'chequered-flag', texto: 'Chegou um cartão-postal da Largada. Vá até lá.', ir: 0 },
+    { icone: 'shopping-bags', texto: 'Liquidação! Corra para o Iatu Power Shopping.', ir: 39 },
+    { icone: 'convenience-store', texto: 'A feira precisa de ajuda. Vá ao Largo da Feira.', ir: 24 },
+    { icone: 'tram-car', texto: 'Seu bilhete vale para o próximo transporte.', irProximo: 'transporte' },
+    { icone: 'postbox', texto: 'O carteiro errou o endereço. Volte 3 casas.', voltar: 3 },
+    { icone: 'police-car', texto: 'Intimação: vá direto para a Detenção.', deter: true },
+    { icone: 'envelope', texto: 'Habeas corpus pelo correio. Guarde para sair da Detenção.', livre: true },
+    { icone: 'package', texto: 'A turma fez uma vaquinha para você.', cada: 25 },
+    { icone: 'beer-mug', texto: 'Você organizou o churrasco. Agora todo mundo acerta a parte dele.', cada: 15 },
+    { icone: 'bus', texto: 'Imposto da calçada: você estacionou em cima dela.', valor: -40 },
+    { icone: 'house', texto: 'Imposto das obras: 25 por casa e 100 por hotel.', reparo: [25, 100] },
+    { icone: 'circus-tent', texto: 'Você perdeu a aposta do bolão. Pague a todos.', cada: -25 },
+    { icone: 'kite', texto: 'Você ganhou o campeonato de pipa da rua.', cada: 20 },
+    { icone: 'office-building', texto: 'Imposto do condomínio, vencido ontem.', valor: -50 },
+    { icone: 'playground-slide', texto: 'Venderam sua bicicleta velha pela internet.', valor: 45 },
+    { icone: 'light-bulb', texto: 'Imposto da luz, com bandeira vermelha.', valor: -30 },
   ],
   fofoca: [
-    { texto: 'Dizem que você volta para a Largada hoje.', ir: 0 },
-    { texto: 'Contaram tudo para o guarda. Vá para a Detenção.', deter: true },
-    { texto: 'A vizinha conhece o delegado. Guarde para sair da Detenção.', livre: true },
-    { texto: 'Seu brigadeiro fez sucesso na quermesse.', valor: 100 },
-    { texto: 'Acharam sua carteira, com tudo dentro.', valor: 80 },
-    { texto: 'Você ganhou o concurso de fantasia.', valor: 25 },
-    { texto: 'É seu aniversário: receba 20 de cada um.', cada: 20 },
-    { texto: 'O cachorro comeu o tapete do vizinho.', valor: -60 },
-    { texto: 'Dentista de emergência.', valor: -100 },
-    { texto: 'A rifa da escola era sua.', valor: 200 },
-    { texto: 'Pintura das fachadas: 40 por casa e 115 por hotel.', reparo: [40, 115] },
-    { texto: 'Vaquinha para o som da festa.', valor: -50 },
-    { texto: 'Seu time ganhou e o bolão também.', valor: 100 },
-    { texto: 'Bateu o carro na garagem.', valor: -100 },
-    { texto: 'Lavou o carro do vizinho e ganhou um trocado.', valor: 25 },
-    { texto: 'Derrubou o bolo do casamento. Compre outro.', valor: -45 },
+    { icone: 'chequered-flag', texto: 'Dizem que você volta para a Largada hoje.', ir: 0 },
+    { icone: 'police-car', texto: 'Contaram tudo para o guarda. Vá para a Detenção.', deter: true },
+    { icone: 'locked', texto: 'A vizinha conhece o delegado. Guarde para sair da Detenção.', livre: true },
+    { icone: 'cherry-blossom', texto: 'Seu brigadeiro fez sucesso na quermesse. Todo mundo comprou.', cada: 15 },
+    { icone: 'jeans', texto: 'Acharam sua carteira, com tudo dentro.', valor: 80 },
+    { icone: 'accordion', texto: 'Você tocou no forró e passou o chapéu.', cada: 10 },
+    { icone: 'birthday-cake', texto: 'É seu aniversário! Cada um traz um presente.', cada: 20 },
+    { icone: 'deciduous-tree', texto: 'Imposto do quintal: o cachorro cavou a praça.', valor: -60 },
+    { icone: 'bank', texto: 'Caiu na malha fina. Pague o imposto atrasado.', valor: -100 },
+    { icone: 'speech-balloon', texto: 'A rifa da turma era sua.', cada: 30 },
+    { icone: 'houses', texto: 'Imposto das fachadas: 40 por casa e 115 por hotel.', reparo: [40, 115] },
+    { icone: 'megaphone', texto: 'Imposto do barulho: a festa passou das dez.', valor: -50 },
+    { icone: 'popcorn', texto: 'Seu time ganhou. Os outros pagam a pipoca.', cada: 15 },
+    { icone: 'newspaper', texto: 'Saiu no jornal: imposto novo sobre a garagem.', valor: -100 },
+    { icone: 'potable-water', texto: 'Lavou o carro do vizinho e ganhou um trocado.', valor: 25 },
+    { icone: 'books', texto: 'Imposto sobre livro que você nunca leu.', valor: -45 },
   ],
 };
+export const deSorte = (c) => !(c.valor < 0 || c.cada < 0 || c.reparo || c.deter || c.voltar);
