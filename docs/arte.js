@@ -8,6 +8,7 @@ const vezes = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 const estrela = (x, y, k, f) => p(`M${x} ${y - k}L${x + k * 0.28} ${y - k * 0.28}L${x + k} ${y}L${x + k * 0.28} ${y + k * 0.28}L${x} ${y + k}L${x - k * 0.28} ${y + k * 0.28}L${x - k} ${y}L${x - k * 0.28} ${y - k * 0.28}z`, f);
 
 const ARTE = {
+  'Imposto do 9 Dedos': p('M15 3h34v43l-4.25-4-4.25 4-4.25-4-4.25 4-4.25-4-4.25 4-4.25-4-4.25 4z', B) + r(15, 3, 34, 9, V) + l('M21 18h15M21 24h22M21 30h22', '#9aa2cc', 2.4) + c(45, 39, 11, S) + l('M40.5 43.5l9-9', T, 2.6) + c(41.5, 35.5, 2.2, T) + c(48.5, 42.5, 2.2, T),
   'Casa do Ladico': r(0, 46, 64, 6, '#8bd9a3') + r(44, 7, 6, 13, M) + r(12, 24, 40, 23, '#ffe9a3') + p('M6 26L32 5l26 21z', V) + r(27, 31, 10, 16, M, 1) + c(34.5, 39, 1, S) + r(16, 29, 8, 8, A, 1) + r(40, 29, 8, 8, A, 1) + l('M20 29v8M16 33h8M44 29v8M40 33h8', B, 1.2) + c(8, 43, 5, '#bfe58a') + c(56, 43, 5, '#bfe58a'),
 };
 // Ícones Fluent Emoji 3D, da Microsoft (licença MIT em icones/LICENCA.txt).
@@ -17,7 +18,7 @@ const ICONE = {
   'Largo do Coreto': 'circus-tent', 'Largo do Cordel': 'books', 'Largo da Feira': 'convenience-store', 'Avenida do Sol': 'sun-with-face', 'Avenida do Ipê': 'cherry-blossom', 'Avenida da Brisa': 'kite',
   Leobela: 'shopping-bags', Geraldinho: 'beer-mug', Outback: 'cut-of-meat', 'Iatu Power Shopping': 'department-store',
   Bonde: 'tram-car', Balsa: 'ferry', Jardineira: 'bus', Teleférico: 'aerial-tramway', 'Usina de Luz': 'light-bulb', "Caixa-d'Água": 'potable-water',
-  'Taxa do Lixo': 'wastebasket', 'Taxa do Prédio': 'bank',
+  'Taxa do Prédio': 'bank',
   Largada: 'chequered-flag', Detenção: 'locked', 'Praça do Descanso': 'deciduous-tree', 'Vá para a Detenção': 'police-car',
 };
 const icone = (nome, x, y, k) => `<image href="icones/${nome}.png" x="${x}" y="${y}" width="${k}" height="${k}"/>`;

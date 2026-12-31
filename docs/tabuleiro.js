@@ -27,7 +27,7 @@ export const CASAS = [
   rua('Beco do Varal', 'telha', 60, 4),
   carta('fofoca', 'speech-balloon'),
   rua('Beco da Goiaba', 'telha', 70, 5),
-  { tipo: 'imposto', nome: 'Taxa do Lixo', valor: 180 },
+  { tipo: 'imposto', nome: 'Imposto do 9 Dedos', valor: 180 },
   transporte('Bonde'),
   rua('Rua da Gangorra', 'ceu', 100, 7),
   carta('correio', 'envelope'),

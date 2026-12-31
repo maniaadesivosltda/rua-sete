@@ -1,6 +1,6 @@
-import { CASAS, GRUPOS, NOMES, ADMIN } from './tabuleiro.js?v=20261231a';
-import { calcularAluguel, doGrupo, patrimonio, valorHipoteca, custoQuitar } from './motor.js?v=20261231a';
-import { ilustrar, cena, construcao } from './arte.js?v=20261231a';
+import { CASAS, GRUPOS, NOMES, ADMIN } from './tabuleiro.js?v=20261231b';
+import { calcularAluguel, doGrupo, patrimonio, valorHipoteca, custoQuitar } from './motor.js?v=20261231b';
+import { ilustrar, cena, construcao } from './arte.js?v=20261231b';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -49,6 +49,9 @@ function trocarModo(m) {
 }
 const abrirAba = (a) => { document.body.dataset.aba = a; document.querySelectorAll('[data-aba]').forEach((x) => { if (x !== document.body) x.setAttribute('aria-current', x.dataset.aba === a); }); };
 const dizer = (texto) => { $('#situacao').textContent = texto; const f = $('.visor .frase'); if (f) f.textContent = texto; };
+// Só troca o conteúdo se mudou: refazer um botão entre apertar e soltar engole o clique.
+const desenhado = new WeakMap();
+const por = (el, html) => { if (desenhado.get(el) !== html) { el.innerHTML = html; desenhado.set(el, html); } };
 const jog = (n) => estado?.jogadores.find((j) => j.nome === n);
 const minhaVez = () => estado?.status === 'ativa' && estado.jogadores[estado.vez].nome === eu;
 
@@ -187,9 +190,14 @@ function receber(p) {
   if (estado && p.estado && p.estado.versao < Math.max(estado.versao, ...fila.map((x) => x.estado?.versao ?? 0))) return;
   fila.push(p); if (!animando) andarFila();
 }
+// Espera soltar o botão antes de redesenhar, para o clique não se perder.
+let apertado = 0;
+addEventListener('pointerdown', (e) => { if (e.target.closest?.('button')) apertado = Date.now(); }, true);
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => setTimeout(() => { apertado = 0; }, 30), true);
 async function andarFila() {
   animando = true;
   while (fila.length) {
+    while (apertado && Date.now() - apertado < 1500) await espera(20);
     const p = fila.shift();
     const seguido = estado && p.estado && p.estado.versao === estado.versao + 1 && p.estado.partida === estado.partida;
     info = p;
@@ -252,7 +260,8 @@ function ligarCamera() {
   const relativo = (e) => { const r = m.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2]; };
   m.addEventListener('wheel', (e) => { e.preventDefault(); aproximar(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0022), ...relativo(e), false); }, { passive: false });
   m.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#zoom, .cartao')) return;
+    if (e.pointerType === 'mouse') dedos.clear(); // o botão pode ter sido solto fora da janela
+    if (e.target.closest('#zoom, .cartao')) { arrastou = false; return; }
     if (!dedos.size) { arrastou = false; inicio = relativo(e); }
     dedos.set(e.pointerId, relativo(e));
   });
@@ -309,12 +318,12 @@ function pintar() {
 const pintarObras = (i, n) => { const f = $(`[data-casa="${i}"] .frente`); if (f.dataset.n !== String(n)) { f.innerHTML = construcao(n); f.dataset.n = n; } };
 const boneco = (n) => `<span class="peao" style="${pinta(n)}">${n.slice(0, 2)}</span>`;
 function pintarJogadores() {
-  $('#jogadores').innerHTML = (estado?.jogadores ?? []).map((j, i) => {
+  por($('#jogadores'), (estado?.jogadores ?? []).map((j, i) => {
     const vez = estado.status !== 'encerrada' && i === estado.vez;
     const nota = j.falido ? 'Faliu' : j.preso ? 'Na Detenção' : !info.online.includes(j.nome) ? 'Sem conexão' : vez ? 'Jogando agora' : '';
     const grupos = Object.keys(estado.props).filter((k) => estado.props[k].dono === j.nome).map((k) => `<i style="${cor(CASAS[k])}"></i>`).join('');
     return `<div class="pessoa ${vez ? 'vez' : ''} ${j.falido ? 'fora' : ''}" data-pessoa="${j.nome}" style="${pinta(j.nome)}">${boneco(j.nome)}<b>${j.nome}${j.nome === eu ? ' (você)' : ''}${nota ? `<small>${nota}</small>` : ''}</b><span class="saldo">${reais(vista.saldo[j.nome])}</span>${grupos ? `<div class="grupos">${grupos}</div>` : ''}</div>`;
-  }).join('');
+  }).join(''));
 }
 const retrato = (c) => `<span class="retrato">${ilustrar(c)}</span>`;
 const ondeEstou = (c) => `${retrato(c)}<span>Você está em<br>${esc(c.nome)}</span>`;
@@ -341,7 +350,7 @@ addEventListener('resize', () => { enquadrar(cam, false); if (!animando && estad
 
 function pintarPosses() {
   const minhas = Object.keys(estado?.props ?? {}).filter((i) => estado.props[i].dono === eu);
-  $('#posses').innerHTML = !jog(eu) ? '' : `<h2>Suas propriedades</h2><div class="lista">${minhas.map((i) => `<button class="ficha ${estado.props[i].hipotecada ? 'hipotecada' : ''}" style="${cor(CASAS[i])}" data-casa-ver="${i}"><span>${esc(CASAS[i].nome)}</span><small>${estado.props[i].hipotecada ? 'Hipotecada' : CASAS[i].tipo === 'servico' ? 'Aluguel pelos dados' : `Aluguel ${reais(calcularAluguel(estado, i, 0))}`}</small>${estado.props[i].casas ? `<span class="feitas">${construcao(estado.props[i].casas)}</span>` : ''}</button>`).join('') || 'Nenhuma ainda. Caia em uma casa à venda para comprar.'}</div>`;
+  por($('#posses'), !jog(eu) ? '' : `<h2>Suas propriedades</h2><div class="lista">${minhas.map((i) => `<button class="ficha ${estado.props[i].hipotecada ? 'hipotecada' : ''}" style="${cor(CASAS[i])}" data-casa-ver="${i}"><span>${esc(CASAS[i].nome)}</span><small>${estado.props[i].hipotecada ? 'Hipotecada' : CASAS[i].tipo === 'servico' ? 'Aluguel pelos dados' : `Aluguel ${reais(calcularAluguel(estado, i, 0))}`}</small>${estado.props[i].casas ? `<span class="feitas">${construcao(estado.props[i].casas)}</span>` : ''}</button>`).join('') || 'Nenhuma ainda. Caia em uma casa à venda para comprar.'}</div>`);
 }
 
 const b = (acao, texto, { classe = '', desliga = false } = {}) => `<button data-jogar='${esc(JSON.stringify(acao))}' class="${classe}" ${desliga || enviando || animando ? 'disabled' : ''}>${texto}</button>`;
@@ -349,7 +358,7 @@ function pintarAcoes() {
   const caixa = $('#acoes'); const antes = $('#lance'); const guardado = antes?.value; const foco = antes && document.activeElement === antes;
   const [frase, html] = situacao();
   if (!animando) dizer(frase);
-  caixa.innerHTML = html; caixa.hidden = !html;
+  por(caixa, html); caixa.hidden = !html;
   const lance = $('#lance');
   if (lance && guardado && Number(guardado) > estado.leilao.lance) lance.value = guardado;
   if (lance && foco) lance.focus();
@@ -397,7 +406,8 @@ setInterval(relogio, 250);
 /* ---------- janelas ---------- */
 function abrir(html, marca = {}) {
   const d = $('#janela'); delete d.dataset.casa; delete d.dataset.admin; Object.assign(d.dataset, marca);
-  $('#conteudo').innerHTML = html; if (!d.open) d.showModal();
+  if (!d.open) desenhado.delete($('#conteudo'));
+  por($('#conteudo'), html); if (!d.open) { d.showModal(); d.scrollTop = 0; }
 }
 function abrirCasa(i) {
   const c = CASAS[i]; const p = estado?.props[i]; const j = jog(eu); const linhas = [];
@@ -479,6 +489,11 @@ document.addEventListener('click', async (ev) => {
 });
 document.addEventListener('change', (ev) => { if (ev.target.id === 'troca-para') abrirTroca(ev.target.value); });
 $('#ver-modo').onclick = () => trocarModo(modo() === 'mesa' ? 'controle' : 'mesa');
+// Clicar fora da janela fecha, se o clique começou fora.
+const fora = (e) => { const r = $('#janela').getBoundingClientRect(); return e.target === $('#janela') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+let comecouFora = false;
+$('#janela').addEventListener('pointerdown', (e) => { comecouFora = fora(e); });
+$('#janela').addEventListener('click', (e) => { if (comecouFora && fora(e)) $('#janela').close(); });
 $('#ver-lateral').onclick = alternarLateral;
 $('#ver-extrato').onclick = abrirExtrato; $('#ver-admin').onclick = abrirAdmin;
 
