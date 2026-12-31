@@ -1,6 +1,6 @@
-import { CASAS, GRUPOS, NOMES, ADMIN } from './tabuleiro.js';
-import { calcularAluguel, doGrupo, patrimonio, valorHipoteca, custoQuitar } from './motor.js';
-import { ilustrar, cena, construcao } from './arte.js';
+import { CASAS, GRUPOS, NOMES, ADMIN } from './tabuleiro.js?v=20261231a';
+import { calcularAluguel, doGrupo, patrimonio, valorHipoteca, custoQuitar } from './motor.js?v=20261231a';
+import { ilustrar, cena, construcao } from './arte.js?v=20261231a';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
