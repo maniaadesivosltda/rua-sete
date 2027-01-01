@@ -87,8 +87,7 @@ Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preço
 - Não vale dar nem emprestar dinheiro: troca com dinheiro precisa de propriedade ou carta em volta.
 - Falência: o credor fica com o dinheiro e as propriedades livres; as hipotecadas voltam ao banco, que repassa o que ainda valem. Se a dívida é com o banco, tudo volta a ficar vago.
 - Cada cor tem um símbolo, e cada casa do tabuleiro mostra o dono (cor e iniciais) e o nível da obra (1 a 4, ou H de hotel).
-- **Dois lados**: no computador do Miguel, o tabuleiro repete os textos de cabeça para baixo, para o monitor deitado no meio da mesa. O botão **Dois lados**, no topo, liga e desliga.
-- **Ranking por valor**: dinheiro, propriedades (a hipotecada vale metade) e obras.
+- **Ranking por saldo**: o dinheiro na mão em destaque, verde quando sobe e vermelho quando cai. O total, em letra pequena, soma propriedades (a hipotecada vale metade) e obras.
 - Vence quem completar uma linha (todas as propriedades de um lado do tabuleiro, de canto a canto; `LINHAS` em `tabuleiro.js`) ou quem sobrar. Com dívida em aberto, a vitória por linha espera ela ser resolvida. Se Miguel encerrar antes, aparece a lista por patrimônio.
 
 ## Código

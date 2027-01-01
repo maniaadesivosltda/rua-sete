@@ -1,7 +1,7 @@
-import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS } from './tabuleiro.js?v=20261231f';
-import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar } from './motor.js?v=20261231f';
-import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20261231f';
-import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20261231f';
+import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS } from './tabuleiro.js?v=20261231g';
+import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar } from './motor.js?v=20261231g';
+import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20261231g';
+import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20261231g';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -29,18 +29,11 @@ const modo = () => document.body.dataset.modo;
 const larga = matchMedia('(min-width: 900px)');
 const comLateral = () => modo() === 'mesa' && larga.matches;
 let lateral = localStorage.getItem('lateral') !== '0';
-// Com o monitor deitado no meio da mesa, o tabuleiro do Miguel repete os textos de cabeça para baixo, para quem senta do outro lado.
-let querDois = localStorage.getItem('doisLados') !== '0';
-const doisLados = () => querDois && eu === ADMIN && comLateral();
-function arrumarDois() {
-  document.body.toggleAttribute('data-dois', doisLados());
-  const o = $('[data-zoom=dois]'); o.hidden = eu !== ADMIN || !comLateral(); o.setAttribute('aria-pressed', querDois); espelhar();
-}
 function arrumarLateral() {
   document.body.dataset.painel = modo() === 'controle' || larga.matches ? 'controle' : 'lista';
   $('#lateral').hidden = comLateral() && !lateral;
   $('#ver-lateral').hidden = !comLateral(); $('#ver-modo').hidden = comLateral();
-  arrumarDois(); chamarLateral();
+  chamarLateral();
 }
 // Com o controle escondido, o botão avisa quando a partida espera por você.
 function chamarLateral() {
@@ -53,14 +46,14 @@ function alternarLateral() {
   lateral = !lateral; localStorage.setItem('lateral', lateral ? '1' : '0'); arrumarLateral();
   enquadrar(cam, false); if (!animando && estado) pintarPeoes();
 }
-larga.addEventListener('change', () => { if (eu) { arrumarLateral(); enquadrar(); if (!animando && estado) pintarPeoes(); } });
+larga.addEventListener('change', () => { if (eu) { arrumarLateral(); enquadrar(); } });
 function trocarModo(m) {
   document.body.dataset.modo = m; localStorage.setItem('modo', m); arrumarLateral();
   $('#ver-modo').textContent = m === 'mesa' ? 'Usar como controle' : 'Ver tabuleiro'; acertar();
   if (m === 'mesa') enquadrar(); pintar();
 }
 const abrirAba = (a) => { document.body.dataset.aba = a; document.querySelectorAll('[data-aba]').forEach((x) => { if (x !== document.body) x.setAttribute('aria-current', x.dataset.aba === a); }); };
-const dizer = (texto) => { $('#situacao').textContent = texto; $('#outro-lado .fala').textContent = texto; const f = $('.visor .frase'); if (f) f.textContent = texto; };
+const dizer = (texto) => { $('#situacao').textContent = texto; const f = $('.visor .frase'); if (f) f.textContent = texto; };
 // Só troca o conteúdo se mudou: refazer um botão entre apertar e soltar engole o clique.
 const desenhado = new WeakMap();
 const por = (el, html) => { if (desenhado.get(el) !== html) { el.innerHTML = html; desenhado.set(el, html); } };
@@ -237,19 +230,17 @@ async function andarFila() {
 
 /* ---------- desenho ---------- */
 const lugar = (i) => i <= 10 ? [11, 11 - i] : i <= 20 ? [21 - i, 1] : i <= 30 ? [1, i - 19] : [i - 29, 11];
-// As beiradas medem 1,5 casa; com textos dos dois lados, 2,2.
-const medida = (k) => { const m = doisLados() ? 2.2 : 1.5; return (k === 1 ? m / 2 : k === 11 ? m * 1.5 + 9 : m + k - 1.5) / (9 + m * 2) * 100; };
+const medida = (k) => (k === 1 ? 0.75 : k === 11 ? 11.25 : k) / 12 * 100;
 const ponto = (i) => { const [l, c] = lugar(i); return [medida(c), medida(l)]; };
 // O peão fica na beirada de dentro da casa, para não tapar o nome.
-const pouso = (i) => { const [x, y] = ponto(i); if (doisLados()) return i > 10 && i < 20 ? [x + 6.6, y] : i > 30 ? [x - 6.6, y] : [x, y]; if (i % 10 === 0) return [x, y - 1.5]; const d = 4.7; return [[x, y - d], [x + d, y], [x, y + d], [x - d, y]][Math.floor(i / 10)]; };
+const pouso = (i) => { const [x, y] = ponto(i); if (i % 10 === 0) return [x, y - 1.5]; const d = 4.7; return [[x, y - d], [x + d, y], [x, y + d], [x - d, y]][Math.floor(i / 10)]; };
 
 function montarTabuleiro() {
   CASAS.forEach((c, i) => {
     const b = document.createElement('button');
     b.className = `casa ${i % 10 ? ['baixo', 'esquerda', 'cima', 'direita'][Math.floor(i / 10)] : 'canto'}`; b.dataset.casa = i;
-    b.style.cssText = `--n:${c.nome.length};grid-area:${lugar(i).join('/')};${cor(c)}`;
+    b.style.cssText = `grid-area:${lugar(i).join('/')};${cor(c)}`;
     b.innerHTML = `<span class="arte">${ilustrar(c)}${c.tipo === 'rua' ? '<span class="frente"></span><span class="andar"></span>' : ''}${c.preco ? `<span class="selo">${simbolo(c)}</span><span class="de"></span>` : ''}</span><span class="texto"><span class="nome">${esc(c.nome)}</span>${c.preco || c.valor ? `<span class="preco">${{ restituicao: '+\u00a0', largada: 'Ganhe ', imposto: '−\u00a0' }[c.tipo] ?? ''}${reais(c.preco ?? c.valor)}</span>` : ''}</span><span class="dono"></span>`;
-    const virado = b.querySelector('.texto').cloneNode(true); virado.classList.add('virado'); virado.setAttribute('aria-hidden', 'true'); b.append(virado);
     $('#centro').before(b);
   });
   const giro = { 1: '', 2: 'rotateY(90deg)', 3: 'rotateX(90deg)', 4: 'rotateX(-90deg)', 5: 'rotateY(-90deg)', 6: 'rotateY(180deg)' };
@@ -309,7 +300,6 @@ function ligarCamera() {
     const q = e.target.closest('button')?.dataset.zoom;
     if (q === 'mais') aproximar(1.3); if (q === 'menos') aproximar(1 / 1.3); if (q === 'ajustar') enquadrar();
     if (q === 'seguir') { seguir = !seguir; localStorage.setItem('seguir', seguir ? '1' : '0'); botaoSeguir.setAttribute('aria-pressed', seguir); if (!seguir) enquadrar(); else if (estado) focar(estado.jogadores[estado.vez].pos); }
-    if (q === 'dois') { querDois = !querDois; localStorage.setItem('doisLados', querDois ? '1' : '0'); arrumarDois(); enquadrar(); if (!animando && estado) pintarPeoes(); }
     if (q === 'cheia') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => avisar('Este navegador não deixou abrir em tela cheia.')); }
   });
   document.addEventListener('fullscreenchange', () => { $('[data-zoom=cheia]').textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; });
@@ -347,15 +337,16 @@ function pintarJanela() {
 }
 const pintarObras = (i, n) => { const f = $(`[data-casa="${i}"] .frente`); if (f.dataset.n !== String(n)) { f.innerHTML = construcao(n); f.dataset.n = n; f.nextElementSibling.textContent = n === 5 ? 'H' : n || ''; } };
 const boneco = (n) => `<span class="peao" style="${pinta(n)}">${n.slice(0, 2)}</span>`;
-// Ordem por valor: dinheiro, propriedades (a hipotecada vale metade) e obras.
-const ordenados = () => (estado?.jogadores ?? []).map((j, i) => ({ j, i, valor: j.falido ? -1 : patrimonio(estado, j.nome) })).sort((a, b) => b.valor - a.valor || a.i - b.i);
+// Ordem pelo saldo. O total soma dinheiro, propriedades (a hipotecada vale metade) e obras.
+const mudou = {}; const voltas = {};
+const ordenados = () => (estado?.jogadores ?? []).map((j, i) => ({ j, i, valor: j.falido ? -1 : j.saldo, total: patrimonio(estado, j.nome) })).sort((a, b) => b.valor - a.valor || a.i - b.i);
 function pintarJogadores() {
   const lista = ordenados();
-  por($('#jogadores'), (lista.length ? '<h2 class="rank"><span>Ranking por valor<small class="soma">dinheiro + propriedades + obras</small><small class="resumo">posição pelo total; número é o dinheiro</small></span><button class="leve" data-abrir="ranking">Detalhes</button></h2>' : '') + lista.map(({ j, i, valor }) => {
+  por($('#jogadores'), (lista.length ? '<h2 class="rank"><span>Ranking por saldo</span><button class="leve" data-abrir="ranking">Detalhes</button></h2>' : '') + lista.map(({ j, i, valor, total }) => {
     const vez = estado.status !== 'encerrada' && i === estado.vez; const lugar = 1 + lista.filter((x) => x.valor > valor).length;
     const nota = j.falido ? 'Faliu' : j.preso ? 'Na Detenção' : !info.online.includes(j.nome) ? 'Sem conexão' : vez ? 'Jogando agora' : '';
     const grupos = Object.keys(estado.props).filter((k) => estado.props[k].dono === j.nome).map((k) => `<i style="${cor(CASAS[k])}">${simbolo(CASAS[k])}</i>`).join('');
-    return `<div class="pessoa ${vez ? 'vez' : ''} ${j.falido ? 'fora' : ''}" data-pessoa="${j.nome}" style="${pinta(j.nome)}"><span class="lugar">${j.falido ? '–' : `${lugar}º`}</span>${boneco(j.nome)}<b>${j.nome}${j.nome === eu ? ' (você)' : ''}${nota ? `<small>${nota}</small>` : ''}</b><span class="saldo">${numero(vista.saldo[j.nome])}</span><small class="vale">${j.falido ? '' : reais(valor)}</small>${grupos ? `<div class="grupos">${grupos}</div>` : ''}<img class="lar" src="cenas/casa-${j.nome.toLowerCase()}.webp" alt=""></div>`;
+    return `<div class="pessoa ${vez ? 'vez' : ''} ${j.falido ? 'fora' : ''}" data-pessoa="${j.nome}" style="${pinta(j.nome)}"><span class="lugar">${j.falido ? '–' : `${lugar}º`}</span>${boneco(j.nome)}<b>${j.nome}${j.nome === eu ? ' (você)' : ''}${nota ? `<small>${nota}</small>` : ''}</b><span class="saldo ${mudou[j.nome] ?? ''}">${numero(vista.saldo[j.nome])}</span><small class="vale">${j.falido ? '' : `total ${reais(total)}`}</small>${grupos ? `<div class="grupos">${grupos}</div>` : ''}<img class="lar" src="cenas/casa-${j.nome.toLowerCase()}.webp" alt=""></div>`;
   }).join(''));
 }
 const retrato = (c) => `<span class="retrato">${ilustrar(c)}</span>`;
@@ -363,7 +354,7 @@ const ondeEstou = (c) => `${retrato(c)}<span>Você está em<br>${esc(c.nome)}</s
 function pintarEu() {
   const j = jog(eu); const c = j && CASAS[j.pos]; const jogando = estado && estado.status !== 'preparada';
   $('#eu').className = minhaVez() ? 'minha-vez' : '';
-  $('#eu').innerHTML = `<div class="topo" style="${pinta(eu)}">${boneco(eu)}<b>${eu}</b>${j ? `<img src="cenas/moedas.webp" alt=""><span class="saldo">${reais(vista.saldo[eu])}</span>` : ''}</div><div class="visor"><p class="frase"></p>${jogando ? `<div class="pares">${estado.dados.map((n) => `<span>${bolinhas(n)}</span>`).join('')}</div>` : ''}${jogando && j && !j.falido ? `<p class="onde" style="${cor(c)}">${ondeEstou(c)}</p>` : ''}</div>`;
+  $('#eu').innerHTML = `<div class="topo" style="${pinta(eu)}">${boneco(eu)}<b>${eu}</b>${j ? `<img src="cenas/moedas.webp" alt=""><span class="saldo ${mudou[eu] ?? ''}">${reais(vista.saldo[eu])}</span>` : ''}</div><div class="visor"><p class="frase"></p>${jogando ? `<div class="pares">${estado.dados.map((n) => `<span>${bolinhas(n)}</span>`).join('')}</div>` : ''}${jogando && j && !j.falido ? `<p class="onde" style="${cor(c)}">${ondeEstou(c)}</p>` : ''}</div>`;
 }
 function pintarPeoes() {
   const casa = {};
@@ -539,7 +530,7 @@ function abrirAdmin() {
 function abrirRanking() {
   const lista = ordenados(); const maior = Math.max(1, ...lista.map((x) => x.valor));
   const partes = (n) => { const ps = minhasCasas(n); return [jog(n).saldo, ps.reduce((t, i) => t + (estado.props[i].hipotecada ? valorHipoteca(i) : CASAS[i].preco), 0), ps.reduce((t, i) => t + estado.props[i].casas * (GRUPOS[CASAS[i].grupo]?.obra ?? 0), 0)]; };
-  abrir(`<h2>${estado.vencedor ? `${estado.vencedor} venceu!` : 'Ranking por valor'}</h2><ol class="podio">${lista.map(({ j, valor }) => { const [d, p, o] = partes(j.nome); return `<li style="${pinta(j.nome)}" class="${j.falido ? 'fora' : ''}"><span class="lugar">${j.falido ? '–' : `${1 + lista.filter((x) => x.valor > valor).length}º`}</span>${boneco(j.nome)}<div><b>${j.nome}</b><strong>${j.falido ? 'Faliu' : reais(valor)}</strong>${j.falido ? '' : `<span class="barra"><i style="width:${Math.max(2, valor / maior * 100)}%"></i></span><small>Dinheiro ${reais(d)} · Propriedades ${reais(p)} · Obras ${reais(o)}</small>`}</div></li>`; }).join('')}</ol>`, { ranking: 1 });
+  abrir(`<h2>${estado.vencedor ? `${estado.vencedor} venceu!` : 'Ranking por saldo'}</h2><ol class="podio">${lista.map(({ j, valor, total }) => { const [, p, o] = partes(j.nome); return `<li style="${pinta(j.nome)}" class="${j.falido ? 'fora' : ''}"><span class="lugar">${j.falido ? '–' : `${1 + lista.filter((x) => x.valor > valor).length}º`}</span>${boneco(j.nome)}<div><b>${j.nome}</b><strong>${j.falido ? 'Faliu' : reais(valor)}</strong>${j.falido ? '' : `<span class="barra"><i style="width:${Math.max(2, valor / maior * 100)}%"></i></span><small>Propriedades ${reais(p)} · Obras ${reais(o)} · Total ${reais(total)}</small>`}</div></li>`; }).join('')}</ol>`, { ranking: 1 });
 }
 function abrirSom() {
   abrir(`<h2>Som e animações</h2><div class="som"><label><input type="checkbox" id="som-musica" ${musicaLigada() ? 'checked' : ''}> Música</label><label><input type="checkbox" id="som-efeitos" ${gosto.efeitos ? 'checked' : ''}> Efeitos sonoros</label><label><input type="checkbox" id="ver-animacoes" ${poucoMovimento.matches ? '' : 'checked'}> Animações</label><label>Volume <input type="range" id="som-volume" min="0" max="100" value="${gosto.volume}"></label></div>`);
@@ -597,21 +588,6 @@ async function mostrarCartao(html, estilo, ms) {
   await Promise.race([espera(ms), new Promise((r) => { c.onclick = r; })]);
   await tocar(c, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT }); c.remove();
 }
-
-// Cópia virada do que aparece no meio do tabuleiro. Tocar na cópia vale como tocar no original.
-function espelhar() {
-  const palco = $('#palco'); palco.querySelectorAll('.eco').forEach((x) => x.remove());
-  const o = doisLados() && [...palco.children].reverse().find((x) => x.matches('.carta, .cartao'));
-  if (o) {
-    const eco = document.createElement('div'); eco.className = 'eco'; eco.setAttribute('aria-hidden', 'true'); const copia = o.cloneNode(true); copia.style.opacity = '';
-    eco.append(copia); eco.querySelectorAll('button').forEach((x) => { x.tabIndex = -1; });
-    eco.addEventListener('click', (e) => { e.stopPropagation(); const toque = o.matches('button') ? o : o.querySelector('.pe button'); if (toque) toque.click(); else o.click(); }, true);
-    palco.append(eco);
-  }
-  olheiro.takeRecords();
-}
-const olheiro = new MutationObserver(espelhar);
-olheiro.observe($('#palco'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled'] });
 
 /* ---------- carta de sorte ou azar ---------- */
 // Profundidade como a Cena Espacial do iOS: cada camada anda um tanto quando o aparelho inclina ou o cursor se move.
@@ -768,7 +744,7 @@ const ANIMA = {
 // O saldo conta até o valor novo; uma mudança seguinte assume a contagem.
 const contagem = {};
 function saldo(n, v, ms = 0) {
-  const de = contagem[n]?.agora ?? vista.saldo[n]; const c = contagem[n] = { agora: de }; vista.saldo[n] = v;
+  const de = contagem[n]?.agora ?? vista.saldo[n]; const c = contagem[n] = { agora: de }; vista.saldo[n] = v; if (v !== de) tingir(n, v > de);
   const escreve = (x) => { c.agora = x; for (const el of [$(`[data-pessoa="${n}"] .saldo`), n === eu && $('#eu .saldo')]) if (el) el.textContent = el.closest('.pessoa') ? numero(x) : reais(x); };
   if (!ms || poucoMovimento.matches || document.hidden) { delete contagem[n]; return escreve(v); }
   const t0 = performance.now();
@@ -782,6 +758,12 @@ function saldo(n, v, ms = 0) {
 /* ---------- dinheiro voando ---------- */
 const quantas = (valor) => Math.min(12, 4 + Math.round(valor / 50));
 function etiqueta(texto, ganhou, classe = '') { const n = document.createElement('div'); n.className = `nota ${ganhou ? '' : 'saiu'} ${classe}`; n.textContent = texto; $('#voo').append(n); return n; }
+// O saldo fica verde quando sobe e vermelho quando cai, por alguns segundos.
+function tingir(n, subiu) {
+  const classe = mudou[n] = subiu ? 'subiu' : 'caiu'; const vez = voltas[n] = (voltas[n] ?? 0) + 1;
+  const pinte = (c) => { for (const el of [$(`[data-pessoa="${n}"] .saldo`), n === eu && $('#eu .saldo')]) if (el) { el.classList.remove('subiu', 'caiu'); if (c) el.classList.add(c); } };
+  pinte(classe); setTimeout(() => { if (voltas[n] === vez) { delete mudou[n]; pinte(); } }, 4000);
+}
 function marcar(el, classe) { el.classList.remove('ganhou', 'perdeu'); void el.offsetWidth; el.classList.add(classe); setTimeout(() => el.classList.remove(classe), 900); }
 // Notas e moedas saem espalhadas e chegam uma atrás da outra.
 function voar([xa, ya], [xz, yz], n, espalha = 90) {

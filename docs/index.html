@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.lhr.life https://*.app.github.dev https://api.github.com https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; base-uri 'none'">
 <title>Rua Sete</title>
 <link rel="icon" href="icone.svg">
-<link rel="stylesheet" href="estilo.css?v=20261231f">
+<link rel="stylesheet" href="estilo.css?v=20261231g">
 </head>
 <body>
 <section id="entrada" hidden>
@@ -26,7 +26,6 @@
       <button data-zoom="ajustar" aria-label="Ver o tabuleiro inteiro"><span id="quanto">100%</span></button>
       <button data-zoom="mais" aria-label="Aumentar zoom">+</button>
       <button data-zoom="seguir" aria-pressed="false">Seguir peão</button>
-      <button data-zoom="dois" hidden title="Textos virados para os dois lados da mesa">Dois lados</button>
       <button data-zoom="cheia">Tela cheia</button>
     </div>
     <span id="rede" role="status"></span>
@@ -44,7 +43,6 @@
             <div id="cena" aria-hidden="true"></div>
             <strong class="marca" aria-hidden="true">Rua Sete</strong>
             <p id="situacao" class="fala" aria-live="polite"></p>
-            <div id="outro-lado" aria-hidden="true"><strong class="marca">Rua Sete</strong><p class="fala"></p></div>
             <div id="dados" aria-hidden="true"></div>
           </div>
           <div id="peoes" aria-hidden="true"></div>
@@ -69,6 +67,6 @@
 <dialog id="janela"><button class="fechar" aria-label="Fechar">×</button><div id="conteudo"></div></dialog>
 <div id="aviso" role="alert"></div>
 <div id="voo" aria-hidden="true"></div>
-<script type="module" src="app.js?v=20261231f"></script>
+<script type="module" src="app.js?v=20261231g"></script>
 </body>
 </html>
