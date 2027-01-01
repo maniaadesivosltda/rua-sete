@@ -157,10 +157,10 @@ async function passo(g, e) {
     const ps = doGrupo(grupo); const meus = ps.filter((i) => dono(i) === j.nome);
     if (meus.length === ps.length && ps.every((i) => !e.props[i].hipotecada)) {
       const pos = ps.reduce((x, y) => (e.props[y].casas < e.props[x].casas ? y : x));
-      if (e.props[pos].casas < 5 && j.saldo > GRUPOS[grupo].obra + 150) return p.jogar('construir', { pos });
+      if (e.props[pos].casas < 5 && j.saldo > GRUPOS[grupo].obra + 1500) return p.jogar('construir', { pos });
     } else if (meus.length === ps.length - 1) {
       const pos = ps.find((i) => dono(i) !== j.nome); const preco = CASAS[pos].preco * 2;
-      if (dono(pos) && j.saldo > preco + 100)
+      if (dono(pos) && j.saldo > preco + 1000)
         return p.jogar('proporTroca', { para: dono(pos), dou: { dinheiro: preco, cartas: 0, props: [] }, quero: { dinheiro: 0, cartas: 0, props: [pos] } });
     }
   }

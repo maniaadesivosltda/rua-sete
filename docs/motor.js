@@ -65,7 +65,7 @@ class Mesa {
     const de = j.pos;
     j.pos = destino;
     this.ev('mover', { quem: j.nome, de, para: destino, passos });
-    if (passos > 0 && destino < de) this.dinheiro(null, j.nome, REGRAS.bonus, 'Bônus da Largada');
+    if (passos > 0 && destino < de) this.dinheiro(null, j.nome, REGRAS.bonus, 'Passou pela Largada');
     this.chegar(j);
   }
   andar(j, n) { this.mover(j, (j.pos + n + 40) % 40, n); }

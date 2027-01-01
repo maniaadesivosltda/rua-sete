@@ -24,36 +24,36 @@ test('tabuleiro tem 40 casas, 22 ruas, 4 transportes e 2 serviços', () => {
 test('aluguel: simples, grupo, casas, hotel, transporte, serviço e hipoteca', () => {
   const e = mesa();
   dar(e, 'Bruno', 1);
-  assert.equal(calcularAluguel(e, 1, 7), 4);
+  assert.equal(calcularAluguel(e, 1, 7), 20);
   dar(e, 'Bruno', 3);
-  assert.equal(calcularAluguel(e, 1, 7), 4);
-  e.props[1].casas = 1; assert.equal(calcularAluguel(e, 1, 7), 20);
-  e.props[1].casas = 5; assert.equal(calcularAluguel(e, 1, 7), 250);
-  dar(e, 'Bruno', 5, 15); assert.equal(calcularAluguel(e, 5, 7), 350);
-  dar(e, 'Bruno', 25, 35); assert.equal(calcularAluguel(e, 5, 7), 350);
-  dar(e, 'Bruno', 12); assert.equal(calcularAluguel(e, 12, 7), 280);
-  dar(e, 'Bruno', 28); assert.equal(calcularAluguel(e, 12, 7), 560); assert.equal(calcularAluguel(e, 5, 7), 700);
+  assert.equal(calcularAluguel(e, 1, 7), 20);
+  e.props[1].casas = 1; assert.equal(calcularAluguel(e, 1, 7), 100);
+  e.props[1].casas = 5; assert.equal(calcularAluguel(e, 1, 7), 2500);
+  dar(e, 'Bruno', 5, 15); assert.equal(calcularAluguel(e, 5, 7), 3500);
+  dar(e, 'Bruno', 25, 35); assert.equal(calcularAluguel(e, 5, 7), 3500);
+  dar(e, 'Bruno', 12); assert.equal(calcularAluguel(e, 12, 7), 2800);
+  dar(e, 'Bruno', 28); assert.equal(calcularAluguel(e, 12, 7), 5600); assert.equal(calcularAluguel(e, 5, 7), 7000);
   e.props[5].hipotecada = true; assert.equal(calcularAluguel(e, 5, 7), 0);
 });
 
 test('aluguel é cobrado ao cair na casa', () => {
   const e = mesa(); dar(e, 'Bruno', 3);
   const f = faz(e, 'Miguel', 'rolar', {}, dados(1, 2));
-  assert.deepEqual([f.jogadores[0].saldo, f.jogadores[1].saldo, f.fase], [2495, 2505, 'fim']);
+  assert.deepEqual([f.jogadores[0].saldo, f.jogadores[1].saldo, f.fase], [24960, 25040, 'fim']);
 });
 
 test('compra vale uma vez e respeita a vez', () => {
   let e = faz(mesa(), 'Miguel', 'rolar', {}, dados(1, 2));
   recusa(() => faz(e, 'Bruno', 'comprar'), /sua vez/);
   e = faz(e, 'Miguel', 'comprar');
-  assert.equal(e.jogadores[0].saldo, 2430);
+  assert.equal(e.jogadores[0].saldo, 24400);
   recusa(() => faz(e, 'Miguel', 'comprar'), /comprar/);
 });
 
 test('bônus ao passar pela Largada', () => {
   const e = mesa(); e.jogadores[0].pos = 39;
   const f = faz(e, 'Miguel', 'rolar', {}, dados(6, 5));
-  assert.deepEqual([f.jogadores[0].pos, f.jogadores[0].saldo], [10, 2700]);
+  assert.deepEqual([f.jogadores[0].pos, f.jogadores[0].saldo], [10, 27000]);
 });
 
 test('hipoteca: recebe metade, zera aluguel, quita com 20% na própria vez', () => {
@@ -63,13 +63,13 @@ test('hipoteca: recebe metade, zera aluguel, quita com 20% na própria vez', () 
   e.props[3].casas = 0;
   recusa(() => faz(e, 'Bruno', 'hipotecar', { pos: 1 }), /hipotecar/);
   e = faz(e, 'Miguel', 'hipotecar', { pos: 1 });
-  assert.equal(e.jogadores[0].saldo, 2530);
+  assert.equal(e.jogadores[0].saldo, 25300);
   recusa(() => faz(e, 'Miguel', 'hipotecar', { pos: 1 }), /hipotecar/);
   recusa(() => faz(e, 'Miguel', 'construir', { pos: 3 }), /hipoteca/);
   recusa(() => faz({ ...e, vez: 1 }, 'Miguel', 'quitar', { pos: 1 }), /sua vez/);
   e = faz(e, 'Miguel', 'quitar', { pos: 1 });
-  assert.equal(custoQuitar(1), 36);
-  assert.deepEqual([e.jogadores[0].saldo, e.props[1].hipotecada], [2494, false]);
+  assert.equal(custoQuitar(1), 360);
+  assert.deepEqual([e.jogadores[0].saldo, e.props[1].hipotecada], [24940, false]);
 });
 
 test('obras: grupo inteiro, por igual, até hotel, venda pela metade', () => {
@@ -79,25 +79,25 @@ test('obras: grupo inteiro, por igual, até hotel, venda pela metade', () => {
   e = faz(e, 'Miguel', 'construir', { pos: 1 });
   recusa(() => faz(e, 'Miguel', 'construir', { pos: 1 }), /por igual/);
   for (const p of [3, 1, 3, 1, 3, 1, 3, 1, 3]) e = faz(e, 'Miguel', 'construir', { pos: p });
-  assert.deepEqual([e.props[1].casas, e.props[3].casas, e.jogadores[0].saldo], [5, 5, 2000]);
+  assert.deepEqual([e.props[1].casas, e.props[3].casas, e.jogadores[0].saldo], [5, 5, 20000]);
   recusa(() => faz(e, 'Miguel', 'construir', { pos: 1 }), /hotel/);
   e = faz(e, 'Miguel', 'venderObra', { pos: 1 });
   recusa(() => faz(e, 'Miguel', 'venderObra', { pos: 1 }), /por igual/);
-  assert.equal(e.jogadores[0].saldo, 2025);
+  assert.equal(e.jogadores[0].saldo, 20250);
 });
 
 test('não comprar deixa vaga e segue o jogo', () => {
   const e = faz(mesa(), 'Miguel', 'rolar', {}, dados(1, 2));
   recusa(() => faz(e, 'Bruno', 'recusar'), /sua vez/);
   const f = faz(e, 'Miguel', 'recusar');
-  assert.deepEqual([f.fase, f.props[3], f.jogadores[0].saldo], ['fim', undefined, 2500]);
+  assert.deepEqual([f.fase, f.props[3], f.jogadores[0].saldo], ['fim', undefined, 25000]);
   const d = mesa(); d.jogadores[0].pos = 1;
   assert.equal(faz(faz(d, 'Miguel', 'rolar', {}, dados(1, 1)), 'Miguel', 'recusar').fase, 'rolar');
 });
 
 test('restituição paga; banco tem 80 peças; dinheiro não se dá de graça', () => {
   const r = mesa(); r.jogadores[0].pos = 35;
-  assert.equal(faz(r, 'Miguel', 'rolar', {}, dados(1, 2)).jogadores[0].saldo, 2700);
+  assert.equal(faz(r, 'Miguel', 'rolar', {}, dados(1, 2)).jogadores[0].saldo, 27000);
   const c = mesa(); dar(c, 'Miguel', 1, 3);
   for (const i of CASAS.keys()) if (CASAS[i].grupo && i > 3 && i < 30) { dar(c, 'Bruno', i); c.props[i].casas = 5; }
   assert.equal(faz(c, 'Miguel', 'construir', { pos: 1 }).props[1].casas, 1);
@@ -109,9 +109,9 @@ test('restituição paga; banco tem 80 peças; dinheiro não se dá de graça', 
 test('venda ao banco: só devendo, pelo preço do tabuleiro', () => {
   let e = mesa(); dar(e, 'Bruno', 39); dar(e, 'Miguel', 5);
   recusa(() => faz(e, 'Miguel', 'venderBanco', { pos: 5 }), /devendo/);
-  e.props[39].casas = 1; Object.assign(e.jogadores[0], { pos: 36, saldo: 30 });
+  e.props[39].casas = 1; Object.assign(e.jogadores[0], { pos: 36, saldo: 300 });
   e = faz(faz(e, 'Miguel', 'rolar', {}, dados(1, 2)), 'Miguel', 'venderBanco', { pos: 5 });
-  assert.deepEqual([e.jogadores[0].saldo, e.props[5]], [230, undefined]);
+  assert.deepEqual([e.jogadores[0].saldo, e.props[5]], [2300, undefined]);
 });
 
 test('prisão: casa, três duplas, carta, dupla, pagar em qualquer rodada e ser obrigado na terceira', () => {
@@ -131,21 +131,21 @@ test('prisão: casa, três duplas, carta, dupla, pagar em qualquer rodada e ser 
   for (const preso of [1, 2, 3]) {
     p.jogadores[0].preso = preso;
     const s = faz(p, 'Miguel', 'pagarFianca');
-    assert.deepEqual([s.jogadores[0].preso, s.jogadores[0].saldo, s.fase], [0, 2450, 'rolar']);
+    assert.deepEqual([s.jogadores[0].preso, s.jogadores[0].saldo, s.fase], [0, 24500, 'rolar']);
     assert.equal(faz(s, 'Miguel', 'rolar', {}, dados(4, 6)).jogadores[0].pos, 20);
   }
   recusa(() => faz(p, 'Miguel', 'rolar', {}, dados(5, 5)), /Última rodada/);
   recusa(() => faz(mesa(), 'Miguel', 'pagarFianca'), /Detenção/);
-  p.jogadores[0].saldo = 20;
+  p.jogadores[0].saldo = 200;
   const q = faz(p, 'Miguel', 'pagarFianca');
-  assert.deepEqual([q.dividas[0].valor, q.jogadores[0].saldo], [50, 20]);
+  assert.deepEqual([q.dividas[0].valor, q.jogadores[0].saldo], [500, 200]);
   recusa(() => faz(q, 'Miguel', 'rolar'), /dívida/);
 });
 
 test('carta: só vira no botão, sorte recebe dos outros, azar paga', () => {
   const e = mesa(); e.jogadores[0].pos = 4;
   const c = faz(e, 'Miguel', 'rolar', {}, dados(1, 2));
-  assert.deepEqual([c.jogadores[0].pos, c.fase, c.jogadores[0].saldo], [7, 'carta', 2500]);
+  assert.deepEqual([c.jogadores[0].pos, c.fase, c.jogadores[0].saldo], [7, 'carta', 25000]);
   recusa(() => faz(c, 'Miguel', 'encerrarVez'), /Termine/);
   recusa(() => faz(c, 'Bruno', 'virarCarta'), /sua vez/);
   recusa(() => faz(e, 'Miguel', 'virarCarta'), /carta/);
@@ -154,11 +154,11 @@ test('carta: só vira no botão, sorte recebe dos outros, azar paga', () => {
     x.baralhos.correio = [n, ...x.baralhos.correio.filter((k) => k !== n)];
     return jogar(x, 'Miguel', { tipo: 'virarCarta' }, zero);
   };
-  const s = tira((k) => k.cada === 25);
-  assert.deepEqual(s.estado.jogadores.map((j) => j.saldo), [2550, 2475, 2475]);
+  const s = tira((k) => k.cada === 250);
+  assert.deepEqual(s.estado.jogadores.map((j) => j.saldo), [25500, 24750, 24750]);
   assert.deepEqual([s.estado.fase, s.eventos[0].sorte], ['fim', true]);
-  const a = tira((k) => k.valor === -50);
-  assert.deepEqual([a.estado.jogadores[0].saldo, a.eventos[0].sorte], [2450, false]);
+  const a = tira((k) => k.valor === -500);
+  assert.deepEqual([a.estado.jogadores[0].saldo, a.eventos[0].sorte], [24500, false]);
   recusa(() => faz(a.estado, 'Miguel', 'virarCarta'), /carta/);
   const todas = Object.values(CARTAS).flat(); const conta = (f) => todas.filter(f).length;
   assert.deepEqual([todas.length, conta(deSorte), conta((k) => k.cada > 0), conta((k) => k.valor < 0)], [32, 18, 8, 8]);
@@ -181,22 +181,22 @@ test('completar uma linha vence na hora; com dívida aberta, espera', () => {
 
 test('dívida bloqueia a vez e pode ser paga com hipoteca', () => {
   let e = mesa(); dar(e, 'Bruno', 37, 39); dar(e, 'Miguel', 5);
-  e.props[39].casas = 1; Object.assign(e.jogadores[0], { pos: 36, saldo: 150 });
+  e.props[39].casas = 1; Object.assign(e.jogadores[0], { pos: 36, saldo: 1500 });
   e = faz(e, 'Miguel', 'rolar', {}, dados(1, 2));
-  assert.equal(e.dividas[0].valor, 225);
+  assert.equal(e.dividas[0].valor, 2000);
   recusa(() => faz(e, 'Miguel', 'encerrarVez'), /dívida/);
   recusa(() => faz(e, 'Miguel', 'pagar'), /falta/);
   e = faz(faz(e, 'Miguel', 'hipotecar', { pos: 5 }), 'Miguel', 'pagar');
-  assert.deepEqual([e.jogadores[0].saldo, e.jogadores[1].saldo, e.dividas.length], [25, 2725, 0]);
+  assert.deepEqual([e.jogadores[0].saldo, e.jogadores[1].saldo, e.dividas.length], [500, 27000, 0]);
 });
 
 test('falência para jogador: bens vão ao credor, hipotecada volta ao banco e a vez passa', () => {
   let e = mesa(); dar(e, 'Bruno', 39); dar(e, 'Miguel', 1, 3, 5);
-  e.props[5].hipotecada = true; e.props[1].casas = 1; Object.assign(e.jogadores[0], { pos: 36, saldo: 10 });
+  e.props[5].hipotecada = true; e.props[1].casas = 1; Object.assign(e.jogadores[0], { pos: 36, saldo: 100 });
   recusa(() => faz(e, 'Miguel', 'falir'), /dívida/);
   e = faz(faz(e, 'Miguel', 'rolar', {}, dados(1, 2)), 'Miguel', 'falir');
   assert.deepEqual([e.props[1], e.props[3].dono, e.props[5]], [{ dono: 'Bruno', casas: 0, hipotecada: false }, 'Bruno', undefined]);
-  assert.deepEqual([e.jogadores[0].falido, e.jogadores[0].saldo, e.jogadores[1].saldo, e.vez], [true, 0, 2615, 1]);
+  assert.deepEqual([e.jogadores[0].falido, e.jogadores[0].saldo, e.jogadores[1].saldo, e.vez], [true, 0, 26150, 1]);
   recusa(() => faz(e, 'Miguel', 'rolar'), /não está jogando/);
 });
 
@@ -218,7 +218,7 @@ test('troca: valida posse, só o destinatário aceita', () => {
   recusa(() => faz(e, 'Carol', 'responderTroca', { troca: 1, aceitar: true }), /para você/);
   recusa(() => faz(e, 'Miguel', 'responderTroca', { troca: 1, aceitar: true }), /para você/);
   e = faz(e, 'Bruno', 'responderTroca', { troca: 1, aceitar: true });
-  assert.deepEqual([e.props[1].dono, e.jogadores[0].saldo, e.jogadores[1].saldo], ['Miguel', 2400, 2600]);
+  assert.deepEqual([e.props[1].dono, e.jogadores[0].saldo, e.jogadores[1].saldo], ['Miguel', 24900, 25100]);
   recusa(() => faz(e, 'Bruno', 'responderTroca', { troca: 1, aceitar: true }), /não existe/);
 });
 
@@ -226,6 +226,6 @@ test('correção de saldo exige motivo', () => {
   const e = mesa();
   recusa(() => administrar(e, { tipo: 'corrigir', nome: 'Carol', valor: 50, motivo: ' ' }, zero), /motivo/);
   const r = administrar(e, { tipo: 'corrigir', nome: 'Carol', valor: 50, motivo: 'erro de conta' }, zero);
-  assert.equal(r.estado.jogadores[2].saldo, 2550);
+  assert.equal(r.estado.jogadores[2].saldo, 25050);
   assert.match(r.eventos[0].motivo, /erro de conta/);
 });
