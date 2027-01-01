@@ -1,7 +1,7 @@
-import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE } from './tabuleiro.js?v=20270101i';
-import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra } from './motor.js?v=20270101i';
-import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20270101i';
-import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101i';
+import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE } from './tabuleiro.js?v=20270101j';
+import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra } from './motor.js?v=20270101j';
+import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20270101j';
+import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101j';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -9,7 +9,7 @@ const numero = (n) => Number(n).toLocaleString('pt-BR');
 const reais = (n) => `R$\u00a0${numero(n)}`;
 const CORES = { Miguel: '#e0141c', Bruno: '#0b5cff', Carol: '#ffd60a', Douglas: '#6d1fa8', Maressa: '#00893a', Daniel: '#ff7a00', Geovana: '#ff5cb8' };
 const pinta = (n) => `--cor:${CORES[n]};--letra:${['Carol', 'Geovana', 'Daniel'].includes(n) ? '#122b2c' : '#fff'}`;
-const cor = (c) => (c.grupo ? `--g:var(--${c.grupo});--gl:${['ceu', 'amarelo', 'laranja', 'rosa'].includes(c.grupo) ? '#122b2c' : '#fff'}` : c.tipo === 'carta' ? `--g:${c.baralho === 'correio' ? '#4fb3d9' : '#f59ab5'}` : '');
+const cor = (c) => (c.grupo ? `--g:var(--${c.grupo});--gl:${['telha', 'laranja', 'vermelho', 'amarelo'].includes(c.grupo) ? '#122b2c' : '#fff'}` : c.tipo === 'carta' ? `--g:${c.baralho === 'correio' ? '#4fb3d9' : '#f59ab5'}` : '');
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
 // Segue o sistema, a não ser que a pessoa escolha no botão Som.

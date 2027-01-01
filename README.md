@@ -90,6 +90,7 @@ Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preço
 - Não vale dar nem emprestar dinheiro: troca com dinheiro precisa de propriedade ou carta em volta.
 - Falência: o credor fica com o dinheiro e as propriedades livres; as hipotecadas voltam ao banco, que repassa o que ainda valem. Se a dívida é com o banco, tudo volta a ficar vago.
 - **Reagir** manda um emote animado para todos ou para uma pessoa. O servidor aceita um a cada 6 segundos por nome (`EMOTES` e `PAUSA_EMOTE` em `tabuleiro.js`).
+- A cor da propriedade indica o aluguel, do mais barato ao mais caro: azul-claro, azul, verde-água, verde, amarelo, laranja, vermelho e preto.
 - Cada cor tem um símbolo, e cada casa do tabuleiro mostra o dono (cor e iniciais) e o nível da obra (1 a 4, ou H de hotel).
 - **Ranking por saldo**: o dinheiro na mão em destaque, verde quando sobe e vermelho quando cai. O total, em letra pequena, soma propriedades (a hipotecada vale metade) e obras.
 - Vence quem completar uma linha (todas as propriedades de um lado do tabuleiro, de canto a canto; `LINHAS` em `tabuleiro.js`) ou quem sobrar. Com dívida em aberto, a vitória por linha espera ela ser resolvida. Se Miguel encerrar antes, aparece a lista por patrimônio.

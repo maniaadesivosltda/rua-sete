@@ -1,7 +1,8 @@
 :root {
   --noite: #04263a; --noite-2: #0e3c52; --noite-3: #15516b; --fundo: #021b2b; --linha: #2b677f; --papel: #fff4e2; --papel-2: #f3e3c8; --tinta: #0b2638; --sol: #ffc233; --sol-2: #d98f08; --brasa: #e2503f; --brasa-2: #a83225; --folha: #1f9d78; --folha-2: #12694f;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --telha: #a55a36; --ceu: #35a7dc; --rosa: #ec5f93; --laranja: #f28a2e; --vermelho: #dc4236; --amarelo: #f8c62b; --verde: #1f9d5f; --roxo: #1d4fb0;
+  /* Escala do aluguel, do mais barato ao mais caro: azul, verde, amarelo, laranja, vermelho e preto. As chaves são só os nomes dos grupos em tabuleiro.js. */
+  --telha: #9adcf7; --ceu: #1f7fc4; --rosa: #0e8f7c; --laranja: #84c93f; --vermelho: #fbd12e; --amarelo: #f58220; --verde: #d3221f; --roxo: #17171d; --foco: #1d4fb0;
   font: 16px/1.4 "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif; color: #fff; background: var(--noite);
 }
 * { box-sizing: border-box; margin: 0; }
@@ -21,7 +22,7 @@ button.leve { background: var(--noite-3); color: #fff; box-shadow: 0 4px 0 #0a30
 button.leve:active:not(:disabled) { box-shadow: 0 1px 0 #0a3044; }
 button.perigo { background: var(--brasa); color: #fff; box-shadow: 0 4px 0 var(--brasa-2); }
 :focus-visible { outline: 3px solid var(--sol); outline-offset: 3px; }
-dialog :focus-visible { outline-color: var(--roxo); }
+dialog :focus-visible { outline-color: var(--foco); }
 
 /* Entrada */
 #entrada { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; text-align: center; padding: max(3dvh, 14px) 20px 14dvh; background: #02263a url(cenas/entrada.webp) center / cover no-repeat; }
@@ -52,7 +53,7 @@ header button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
 .casa .arte:has(.frente:not(:empty)) .cenario { display: none; }
 .casa .frente { position: absolute; inset: 16% 0 0; display: grid; place-items: center; }
 .casa.cima .frente { inset: 0 0 16%; }
-.casa .frente:not(:empty) { background: var(--papel); } .casa .frente svg { width: 100%; height: 96%; min-height: 0; }
+.casa .frente:not(:empty) { background: var(--g, var(--papel)); } .casa .frente svg { width: 100%; height: 96%; min-height: 0; }
 .casa .texto { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25cqw; padding: .2cqw; }
 .casa .nome { font-size: 1.32cqw; line-height: 1.02; font-weight: 700; }
 .casa .preco { font-size: 1.24cqw; line-height: 1; font-weight: 800; color: #23516b; }
@@ -79,8 +80,8 @@ header button { min-height: 40px; padding: 6px 14px; font-size: .95rem; }
 .casa.canto { background: var(--sol); } .casa.canto .arte { background: none; flex-basis: 57%; }
 .casa.hipotecada .arte { filter: grayscale(1); opacity: .55; }
 .casa.canto .nome { font-size: 1.6cqw; font-weight: 800; }
-.casa:focus-visible { outline-offset: -4px; outline-color: var(--roxo); z-index: 1; }
-.casa.aqui { box-shadow: inset 0 0 0 .45cqw var(--roxo); }
+.casa:focus-visible { outline-offset: -4px; outline-color: var(--foco); z-index: 1; }
+.casa.aqui { box-shadow: inset 0 0 0 .45cqw var(--foco); }
 #centro { grid-area: 2 / 2 / 11 / 11; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 3px; }
 #cena, #cena img { position: absolute; inset: 0; width: 100%; height: 100%; } #cena img { height: 107%; object-fit: cover; object-position: bottom; } #cena svg { position: absolute; top: 0; left: 0; width: 100%; filter: drop-shadow(0 4px 3px #0006); }
 #centro .marca { position: relative; width: 29cqw; margin-top: 4.4cqw; filter: drop-shadow(0 .5cqw .5cqw #0008); }
@@ -193,7 +194,7 @@ dialog button.leve, .fechar { background: var(--papel-2); color: var(--tinta); b
 .fechar { position: sticky; top: 0; float: right; z-index: 2; margin: -8px -8px 0 8px; font-size: 1.4rem; padding: 0; width: 46px; }
 .botoes { display: flex; flex-wrap: wrap; gap: 12px 10px; margin-top: 14px; }
 .marcar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; } .marcar label { display: flex; gap: 9px; align-items: center; min-height: 46px; padding: 4px 12px; background: #fff; border-radius: 10px; font-weight: 600; }
-input[type=checkbox] { min-height: 0; width: 24px; height: 24px; flex: none; accent-color: var(--roxo); }
+input[type=checkbox] { min-height: 0; width: 24px; height: 24px; flex: none; accent-color: var(--foco); }
 .dica { font-weight: 500; margin-bottom: 12px; } .bloco { background: var(--papel-2); border-radius: 14px; padding: 14px; margin-top: 12px; } .bloco > .botoes:first-child, .bloco > h3:first-child { margin-top: 0; } .bloco .botoes > :is(input, select) { flex: 1 1 130px; } dialog .bloco button.leve { background: #fff; }
 .trava { background: #fff; border-left: 6px solid var(--sol-2); border-radius: 8px; padding: 9px 12px; font-weight: 600; margin: 0 0 8px; }
 tr.entra td:last-child { color: #0d6e43; } tr.sai td:last-child { color: #b32a20; }
