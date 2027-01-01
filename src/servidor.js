@@ -5,7 +5,7 @@ import { createGzip, constants } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { abrir, transacao } from './banco.js';
 import { jogar, administrar, Recusa, SEM_VERSAO } from '../docs/motor.js';
-import { NOMES, ADMIN } from '../docs/tabuleiro.js';
+import { NOMES, ADMIN, EMOTES, PAUSA_EMOTE } from '../docs/tabuleiro.js';
 
 // O site é estático e mora em docs/, para o GitHub Pages. Este servidor também o entrega, para rodar no próprio PC.
 const PAGINA = 'https://maniaadesivosltda.github.io';
@@ -40,6 +40,7 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
   const ler = () => { const l = q.ler.get(); return l ? JSON.parse(l.estado) : null; };
   const conexoes = new Set();
   let enderecos = [];
+  const ultimoEmote = new Map();
 
   const pacote = (estado, eventos = []) => {
     // A ordem das cartas fica só no servidor.
@@ -148,6 +149,18 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       conexoes.add(c);
       res.on('close', () => { conexoes.delete(c); saida.destroy(); });
       return enviar(c, 'estado', pacote(ler()));
+    }
+
+    // O intervalo vale por nome, em todos os aparelhos dele. Nada disso toca na partida.
+    if (rota === 'POST /api/reagir') {
+      const { emote, para = null } = pedido;
+      if (!EMOTES.includes(emote)) throw new Falha(400, 'Emote desconhecido.');
+      if (para !== null && (!NOMES.includes(para) || para === nome)) throw new Falha(400, 'Escolha outra pessoa.');
+      const falta = (ultimoEmote.get(nome) ?? -Infinity) + PAUSA_EMOTE - relogio();
+      if (falta > 0) throw new Falha(429, `Calma! Espere ${Math.ceil(falta / 1000)} s para mandar outro.`);
+      ultimoEmote.set(nome, relogio());
+      for (const c of conexoes) enviar(c, 'reacao', { de: nome, para, emote });
+      return json(res, 200, { ok: true });
     }
 
     if (rota === 'POST /api/jogar') {

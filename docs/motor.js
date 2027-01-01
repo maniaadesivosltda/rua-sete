@@ -33,6 +33,9 @@ const embaralhar = (lista, rng) => {
   return a;
 };
 
+// Obra de outra pessoa na mesma cor não prende as minhas: a cor pode estar dividida.
+export const temObra = (e, pos, dono) => !!CASAS[pos].grupo && doGrupo(CASAS[pos].grupo).some((i) => e.props[i]?.dono === dono && e.props[i].casas > 0);
+
 class Mesa {
   constructor(estado, rng) {
     this.e = structuredClone(estado); this.rng = rng; this.eventos = [];
@@ -59,6 +62,7 @@ class Mesa {
     this.ev('detido', { quem: j.nome, de: j.pos });
     Object.assign(j, { pos: REGRAS.detencao, preso: 1 });
     this.e.rolarDeNovo = false;
+    this.e.melhoria = null;
     this.e.fase = 'fim';
   }
   mover(j, destino, passos) {
@@ -74,6 +78,7 @@ class Mesa {
     const { e } = this;
     const casa = CASAS[j.pos];
     e.fase = e.rolarDeNovo ? 'rolar' : 'fim';
+    e.melhoria = null;
     if (casa.tipo === 'va-detencao') return this.prender(j);
     if (casa.tipo === 'imposto') return this.cobrar(j.nome, null, casa.valor, casa.nome);
     if (casa.tipo === 'restituicao') return this.dinheiro(null, j.nome, casa.valor, casa.nome);
@@ -81,7 +86,8 @@ class Mesa {
     if (!compravel(j.pos)) return;
     const p = e.props[j.pos];
     if (!p) { e.fase = 'comprar'; return; }
-    if (p.dono !== j.nome) this.cobrar(j.nome, p.dono, calcularAluguel(e, j.pos, e.dados[0] + e.dados[1]), `Aluguel: ${casa.nome}`);
+    // Quem cai na própria rua pode subir um nível ali, mesmo sem a cor completa.
+    if (p.dono === j.nome) { if (casa.grupo) e.melhoria = j.pos; } else this.cobrar(j.nome, p.dono, calcularAluguel(e, j.pos, e.dados[0] + e.dados[1]), `Aluguel: ${casa.nome}`);
   }
 
   carta(j, baralho) {
@@ -109,7 +115,7 @@ class Mesa {
   proximaVez() {
     const { e } = this;
     do e.vez = (e.vez + 1) % e.jogadores.length; while (this.atual.falido);
-    Object.assign(e, { fase: 'rolar', duplas: 0, rolarDeNovo: false });
+    Object.assign(e, { fase: 'rolar', duplas: 0, rolarDeNovo: false, melhoria: null });
     this.ev('vez', { quem: this.atual.nome });
   }
   // Completar uma linha vence. Com dívida em aberto, espera ela ser resolvida.
@@ -120,6 +126,14 @@ class Mesa {
     if (!linha) return;
     Object.assign(e, { status: 'encerrada', fase: 'fim', vencedor: e.props[linha.casas[0]].dono, linha: linha.nome, trocas: [] });
     this.ev('vitoria', { quem: e.vencedor, linha: linha.nome });
+  }
+  erguer(j, pos, parada = false) {
+    const { e } = this; const p = e.props[pos]; const { obra } = GRUPOS[CASAS[pos].grupo];
+    exigir(Object.values(e.props).reduce((s, x) => s + x.casas, 0) < REGRAS.pecas, 'Acabaram as casas do banco. Espere alguém vender.');
+    exigir(j.saldo >= obra, 'Saldo insuficiente.');
+    this.dinheiro(j.nome, null, obra, `Obra: ${CASAS[pos].nome}`);
+    p.casas++;
+    this.ev('obra', { quem: j.nome, pos, casas: p.casas, ...(parada && { parada }) });
   }
   devolverCartaLivre(baralho) {
     this.e.baralhos[baralho].push(CARTAS[baralho].findIndex((c) => c.livre));
@@ -159,7 +173,7 @@ class Mesa {
     exigir(j.cartas.length >= lado.cartas, `${nome} não tem essa carta.`);
     for (const i of lado.props) {
       exigir(inteiro(i, 0, 39) && this.e.props[i]?.dono === nome, `${nome} não é dono de uma das propriedades.`);
-      exigir(!CASAS[i].grupo || doGrupo(CASAS[i].grupo).every((k) => !this.e.props[k]?.casas), 'Venda as obras do grupo antes de trocar.');
+      exigir(!temObra(this.e, i, nome), 'Venda as obras do grupo antes de trocar.');
     }
   }
   validarTroca(t) {
@@ -235,12 +249,15 @@ const ACOES = {
     const p = m.e.props[pos];
     exigir(p.casas < 5, 'Já tem hotel aqui.');
     exigir(p.casas === Math.min(...ps.map((x) => x.casas)), 'Construa por igual no grupo.');
-    exigir(Object.values(m.e.props).reduce((s, x) => s + x.casas, 0) < REGRAS.pecas, 'Acabaram as casas do banco. Espere alguém vender.');
-    const { obra } = GRUPOS[grupo];
-    exigir(j.saldo >= obra, 'Saldo insuficiente.');
-    m.dinheiro(j.nome, null, obra, `Obra: ${CASAS[pos].nome}`);
-    p.casas++;
-    m.ev('obra', { quem: j.nome, pos, casas: p.casas });
+    m.erguer(j, pos);
+  },
+  melhorar(m, j) {
+    const pos = m.e.melhoria; const p = m.e.props[pos];
+    exigir(Number.isInteger(pos) && pos === j.pos && p?.dono === j.nome, 'Só dá para melhorar ao cair na sua própria rua, uma vez por parada.');
+    exigir(!p.hipotecada, 'Quite a hipoteca antes de melhorar.');
+    exigir(p.casas < 5, 'Já tem hotel aqui.');
+    m.erguer(j, pos, true);
+    m.e.melhoria = null;
   },
   encerrarVez(m) {
     exigir(m.e.fase === 'fim', 'Termine sua jogada primeiro.');
@@ -250,7 +267,7 @@ const ACOES = {
   venderObra(m, j, { pos }) {
     const p = m.e.props[pos];
     exigir(p?.dono === j.nome && p.casas > 0, 'Não há obra sua aqui.');
-    const ps = doGrupo(CASAS[pos].grupo).map((i) => m.e.props[i]);
+    const ps = doGrupo(CASAS[pos].grupo).map((i) => m.e.props[i]).filter((x) => x?.dono === j.nome);
     exigir(p.casas === Math.max(...ps.map((x) => x.casas)), 'Venda por igual no grupo.');
     p.casas--;
     m.dinheiro(null, j.nome, GRUPOS[CASAS[pos].grupo].obra / 2, `Venda de obra: ${CASAS[pos].nome}`);
@@ -259,7 +276,7 @@ const ACOES = {
   hipotecar(m, j, { pos }) {
     const p = m.e.props[pos];
     exigir(p?.dono === j.nome && !p.hipotecada, 'Não dá para hipotecar esta propriedade.');
-    exigir(!CASAS[pos].grupo || doGrupo(CASAS[pos].grupo).every((i) => !m.e.props[i]?.casas), 'Venda as obras do grupo primeiro.');
+    exigir(!temObra(m.e, pos, j.nome), 'Venda as obras do grupo primeiro.');
     p.hipotecada = true;
     m.dinheiro(null, j.nome, valorHipoteca(pos), `Hipoteca: ${CASAS[pos].nome}`);
   },
@@ -267,7 +284,7 @@ const ACOES = {
     const p = m.e.props[pos];
     exigir(m.e.dividas.some((d) => d.de === j.nome), 'O banco só compra de quem está devendo.');
     exigir(p?.dono === j.nome && !p.hipotecada, 'Não dá para vender esta propriedade ao banco.');
-    exigir(!CASAS[pos].grupo || doGrupo(CASAS[pos].grupo).every((i) => !m.e.props[i]?.casas), 'Venda as obras do grupo primeiro.');
+    exigir(!temObra(m.e, pos, j.nome), 'Venda as obras do grupo primeiro.');
     delete m.e.props[pos];
     m.dinheiro(null, j.nome, CASAS[pos].preco, `Venda ao banco: ${CASAS[pos].nome}`);
   },
@@ -306,7 +323,7 @@ const ACOES = {
     exigir(t, 'Essa proposta não existe mais.');
     exigir(j.nome === t.para || (j.nome === t.de && aceitar !== true), 'Essa proposta não é para você.');
     m.e.trocas = m.e.trocas.filter((x) => x !== t);
-    if (aceitar !== true) return m.ev('recusou', { quem: j.nome });
+    if (aceitar !== true) return m.ev('recusou', { quem: j.nome, de: t.de, para: t.para });
     m.validarTroca(t);
     const motivo = `Troca: ${t.de} e ${t.para}`;
     m.dinheiro(t.de, t.para, t.dou.dinheiro, motivo);
@@ -315,10 +332,10 @@ const ACOES = {
       for (const i of lado.props) m.e.props[i].dono = b;
       m.j(b).cartas.push(...m.j(a).cartas.splice(0, lado.cartas));
     }
-    m.ev('troca', { quem: t.de, para: t.para });
+    m.ev('troca', { quem: t.de, para: t.para, dou: t.dou, quero: t.quero });
   },
 };
-const DA_VEZ = new Set(['rolar', 'virarCarta', 'pagarFianca', 'usarCarta', 'comprar', 'recusar', 'construir', 'quitar', 'encerrarVez']);
+const DA_VEZ = new Set(['rolar', 'virarCarta', 'pagarFianca', 'usarCarta', 'comprar', 'recusar', 'construir', 'melhorar', 'quitar', 'encerrarVez']);
 // Não depende da versão do estado: já traz o próprio alvo.
 export const SEM_VERSAO = new Set(['responderTroca']);
 

@@ -36,6 +36,8 @@ const EFEITOS = {
   hotel: (t) => { EFEITOS.obra(t); [72, 76, 79, 84].forEach((n, i) => sino(t + 0.5 + i * 0.09, n, 0.14, 0.9)); },
   detido: (t) => { chiado(t, { dura: 0.35, pico: 0.3, f: 420, q: 2 }); tom(t, 150, { dura: 0.5, pico: 0.3, tipo: 'sawtooth', para: 62 }); tom(t + 0.32, 1250, { dura: 0.35, pico: 0.07, tipo: 'square', para: 1100 }); },
   troca: (t) => { [[72, 76], [79, 84]].forEach((par, i) => par.forEach((n) => sino(t + i * 0.16, n, 0.1, 0.6))); },
+  recusa: (t) => { [67, 62].forEach((n, i) => tom(t + i * 0.16, hz(n), { dura: i ? 0.4 : 0.14, pico: 0.13, tipo: 'triangle', para: hz(n) * (i ? 0.9 : 1) })); },
+  emote: (t) => { tom(t, 420, { dura: 0.12, pico: 0.16, para: 980 }); sino(t + 0.1, 88, 0.07, 0.3); },
   vez: (t) => { sino(t, 76, 0.15, 0.5); sino(t + 0.13, 83, 0.17, 0.9); },
   falencia: (t) => [62, 61, 60, 55].forEach((n, i) => tom(t + i * 0.27, hz(n), { dura: i === 3 ? 0.9 : 0.25, pico: 0.17, tipo: 'sawtooth', sobe: 0.03, para: hz(n) * (i === 3 ? 0.9 : 1) })),
   vitoria: (t) => { [72, 72, 72, 76, 79, 76, 79, 84].forEach((n, i) => { const x = t + [0, 0.13, 0.26, 0.39, 0.6, 0.8, 0.94, 1.1][i]; for (const [k, p] of [[0, 0.13], [-12, 0.08], [4, 0.05]]) tom(x, hz(n + k), { dura: i === 7 ? 1.4 : 0.2, pico: p, tipo: 'triangle', sobe: 0.01 }); }); chiado(t + 1.1, { dura: 1.2, pico: 0.12, f: 7000, tipo: 'highpass' }); },

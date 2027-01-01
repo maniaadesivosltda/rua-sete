@@ -82,12 +82,14 @@ Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preço
 - Quem cai em propriedade vaga compra ou não compra. Sem compra, ela continua vaga.
 - O aluguel é o do título; ter a cor inteira só libera construir, por igual, até 4 casas e um hotel. O banco tem 80 peças.
 - São 6 companhias: cobram os dados vezes a taxa (R$ 500 os transportes, R$ 400 os serviços), e o dobro de quem tem as 6. As taxas não estão no manual.
+- **Melhorar ao cair:** quem para na própria rua pode subir um nível ali, uma vez por parada, mesmo sem a cor completa. É regra da turma.
 - Hipoteca paga metade do preço; recuperar custa 20% a mais, só na própria vez.
 - Detenção: até 3 rodadas. Em cada uma a pessoa paga R$ 500 e sai, ou fica e tenta uma dupla, que solta de graça. Na 3ª é obrigada a pagar. A carta de saída vale em qualquer uma.
 - Sorte ou Azar: a pessoa da vez aperta **Virar carta**. São 32: sorte costuma trazer dinheiro dos outros jogadores; azar costuma ser imposto. A cena da carta tem profundidade: mexe ao inclinar o celular ou mover o cursor. No iPhone, a pessoa precisa permitir o sensor de movimento.
 - Quem deve pode vender obras pela metade, hipotecar, negociar ou vender a propriedade ao banco pelo preço do tabuleiro.
 - Não vale dar nem emprestar dinheiro: troca com dinheiro precisa de propriedade ou carta em volta.
 - Falência: o credor fica com o dinheiro e as propriedades livres; as hipotecadas voltam ao banco, que repassa o que ainda valem. Se a dívida é com o banco, tudo volta a ficar vago.
+- **Reagir** manda um emote animado para todos ou para uma pessoa. O servidor aceita um a cada 6 segundos por nome (`EMOTES` e `PAUSA_EMOTE` em `tabuleiro.js`).
 - Cada cor tem um símbolo, e cada casa do tabuleiro mostra o dono (cor e iniciais) e o nível da obra (1 a 4, ou H de hotel).
 - **Ranking por saldo**: o dinheiro na mão em destaque, verde quando sobe e vermelho quando cai. O total, em letra pequena, soma propriedades (a hipotecada vale metade) e obras.
 - Vence quem completar uma linha (todas as propriedades de um lado do tabuleiro, de canto a canto; `LINHAS` em `tabuleiro.js`) ou quem sobrar. Com dívida em aberto, a vitória por linha espera ela ser resolvida. Se Miguel encerrar antes, aparece a lista por patrimônio.

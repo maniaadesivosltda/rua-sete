@@ -154,11 +154,11 @@ test('carta: só vira no botão, sorte recebe dos outros, azar paga', () => {
     x.baralhos.correio = [n, ...x.baralhos.correio.filter((k) => k !== n)];
     return jogar(x, 'Miguel', { tipo: 'virarCarta' }, zero);
   };
-  const s = tira((k) => k.cada === 250);
-  assert.deepEqual(s.estado.jogadores.map((j) => j.saldo), [25500, 24750, 24750]);
+  const s = tira((k) => k.cada === 600);
+  assert.deepEqual(s.estado.jogadores.map((j) => j.saldo), [26200, 24400, 24400]);
   assert.deepEqual([s.estado.fase, s.eventos[0].sorte], ['fim', true]);
-  const a = tira((k) => k.valor === -500);
-  assert.deepEqual([a.estado.jogadores[0].saldo, a.eventos[0].sorte], [24500, false]);
+  const a = tira((k) => k.valor === -1500);
+  assert.deepEqual([a.estado.jogadores[0].saldo, a.eventos[0].sorte], [23500, false]);
   recusa(() => faz(a.estado, 'Miguel', 'virarCarta'), /carta/);
   const todas = Object.values(CARTAS).flat(); const conta = (f) => todas.filter(f).length;
   assert.deepEqual([todas.length, conta(deSorte), conta((k) => k.cada > 0), conta((k) => k.valor < 0)], [32, 18, 8, 8]);
@@ -207,6 +207,26 @@ test('falência para o banco deixa os bens vagos; último que sobra vence', () =
   let v = mesa(2); Object.assign(v.jogadores[0], { pos: 1, saldo: 10 });
   v = faz(faz(v, 'Miguel', 'rolar', {}, dados(1, 2)), 'Miguel', 'falir');
   assert.deepEqual([v.status, v.vencedor], ['encerrada', 'Bruno']);
+});
+
+test('melhorar: ao cair na própria rua sobe um nível, mesmo com a cor dividida, uma vez por parada', () => {
+  let e = mesa(); dar(e, 'Miguel', 1); dar(e, 'Bruno', 3, 6); e.jogadores[0].pos = 38;
+  recusa(() => faz(e, 'Miguel', 'melhorar'), /própria rua/);
+  e = faz(e, 'Miguel', 'rolar', {}, dados(1, 2)); assert.deepEqual([e.melhoria, e.fase, e.jogadores[0].pos], [1, 'fim', 1]);
+  recusa(() => faz(e, 'Bruno', 'melhorar'), /sua vez/); recusa(() => faz(e, 'Miguel', 'construir', { pos: 1 }), /grupo inteiro/);
+  const pobre = structuredClone(e); pobre.jogadores[0].saldo = 499; recusa(() => faz(pobre, 'Miguel', 'melhorar'), /Saldo/);
+  const presa = structuredClone(e); presa.props[1].hipotecada = true; recusa(() => faz(presa, 'Miguel', 'melhorar'), /hipoteca/);
+  const cheia = structuredClone(e); cheia.props[1].casas = 5; recusa(() => faz(cheia, 'Miguel', 'melhorar'), /hotel/);
+  const antes = e.jogadores[0].saldo; e = faz(e, 'Miguel', 'melhorar');
+  assert.deepEqual([e.props[1].casas, e.jogadores[0].saldo, e.melhoria, calcularAluguel(e, 1, 0)], [1, antes - 500, null, 100]);
+  recusa(() => faz(e, 'Miguel', 'melhorar'), /uma vez/);
+  // A obra de um não prende a propriedade do outro na mesma cor, e dá para vender a própria.
+  recusa(() => faz(e, 'Miguel', 'hipotecar', { pos: 1 }), /obras/);
+  assert.equal(faz(e, 'Bruno', 'hipotecar', { pos: 3 }).props[3].hipotecada, true);
+  assert.equal(faz(e, 'Miguel', 'venderObra', { pos: 1 }).props[1].casas, 0);
+  e = faz(e, 'Miguel', 'encerrarVez'); assert.equal(e.melhoria, null);
+  // Partida salva antes desta regra não tem o campo.
+  delete e.melhoria; recusa(() => faz(e, 'Bruno', 'melhorar'), /própria rua/); assert.equal(faz(e, 'Bruno', 'rolar', {}, dados(4, 2)).melhoria, 6);
 });
 
 test('retirar: antes de começar sai da lista; no meio, tudo volta ao banco, dívidas e vez seguem', () => {

@@ -16,8 +16,9 @@ const semente = (s) => (n) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; 
 async function ambiente(t) {
   const pasta = mkdtempSync(join(tmpdir(), 'rua-sete-'));
   const banco = join(pasta, 'jogo.db');
-  const opcoes = { porta: 0, banco, rng: semente(7), log() {} };
-  const a = { banco, srv: await iniciar(opcoes) };
+  const opcoes = { porta: 0, banco, rng: semente(7), log() {}, relogio: () => a.agora };
+  const a = { banco, agora: 1e12 };
+  a.srv = await iniciar(opcoes);
   a.reiniciar = async () => { await a.srv.fechar(); a.srv = await iniciar(opcoes); };
   t.after(async () => { await a.srv.fechar(); rmSync(pasta, { recursive: true, force: true }); });
   a.aparelho = () => {
@@ -34,7 +35,7 @@ async function ambiente(t) {
     p.ouvir = async () => {
       const corte = new AbortController();
       const r = await fetch(a.srv.url + '/api/eventos', { method: 'POST', body: JSON.stringify({ chave: p.chave }), signal: corte.signal });
-      p.ultimo = null; p.saiu = false; p.desligar = () => corte.abort();
+      p.ultimo = null; p.saiu = false; p.reacoes = []; p.desligar = () => corte.abort();
       (async () => {
         let resto = '';
         try {
@@ -42,6 +43,7 @@ async function ambiente(t) {
             const blocos = (resto + pedaco).split('\n\n'); resto = blocos.pop();
             for (const b of blocos) {
               if (b.startsWith('event: estado')) p.ultimo = JSON.parse(b.split('\ndata: ')[1]);
+              if (b.startsWith('event: reacao')) p.reacoes.push(JSON.parse(b.split('\ndata: ')[1]));
               if (b.startsWith('event: sair')) p.saiu = true;
             }
           }
@@ -133,6 +135,20 @@ test('compra enviada duas vezes: só uma vale', async (t) => {
   const f = await g.Miguel.estado();
   assert.equal(f.jogadores[e.vez].saldo, j.saldo - CASAS[j.pos].preco);
   assert.equal((await g.Miguel.pedir('/api/extrato').then((r) => Object.values(r).filter((x) => x?.motivo?.startsWith('Compra')))).length, 1);
+});
+
+test('emotes: chegam a todos, só os da lista, com intervalo por nome em todos os aparelhos', async (t) => {
+  const a = await ambiente(t); const g = await a.grupo(['Carol', 'Bruno']); const outro = a.aparelho(); await outro.entrar('Carol'); await g.Bruno.ouvir(); await ate(() => g.Bruno.ultimo, 'Bruno ligar');
+  const r = (p, emote, para) => p.pedir('/api/reagir', { emote, para });
+  for (const x of ['<b>', '', null, 'oi', { a: 1 }]) assert.equal((await r(g.Carol, x)).status, 400);
+  for (const x of ['Carol', 'Zé', 7]) assert.equal((await r(g.Carol, '😂', x)).status, 400);
+  assert.equal((await a.aparelho().pedir('/api/reagir', { emote: '😂' })).status, 401);
+  const s = await Promise.all([r(g.Carol, '😂', 'Bruno'), r(outro, '🔥'), r(g.Carol, '😡')]);
+  assert.deepEqual(s.map((x) => x.status).sort(), [200, 429, 429]);
+  assert.equal((await r(g.Bruno, '👏')).status, 200);
+  await ate(() => g.Bruno.reacoes.length === 2, 'os dois emotes chegarem'); assert.equal(g.Bruno.reacoes[0].de, 'Carol'); assert.deepEqual(g.Bruno.reacoes[1], { de: 'Bruno', para: null, emote: '👏' });
+  a.agora += 6001; assert.equal((await r(outro, '🔥')).status, 200);
+  g.Bruno.desligar();
 });
 
 test('banco antigo: quem já tinha entrado continua dentro, e desconectado não volta', async (t) => {
