@@ -125,9 +125,10 @@ class Mesa {
     this.e.baralhos[baralho].push(CARTAS[baralho].findIndex((c) => c.livre));
   }
 
-  falir(j) {
+  // Quem é retirado pelo administrador sai sem credor: tudo volta ao banco.
+  falir(j, retirado = false) {
     const { e } = this;
-    const credor = e.dividas.find((d) => d.de === j.nome).para;
+    const credor = retirado ? null : e.dividas.find((d) => d.de === j.nome).para;
     const minhas = Object.keys(e.props).filter((i) => e.props[i].dono === j.nome);
     for (const i of minhas) {
       const p = e.props[i];
@@ -138,12 +139,12 @@ class Mesa {
       delete e.props[i];
       if (credor) this.dinheiro(null, credor, CASAS[i].preco - custoQuitar(i), `Venda ao banco: ${CASAS[i].nome}`);
     }
-    this.dinheiro(j.nome, credor, j.saldo, 'Falência');
+    this.dinheiro(j.nome, credor, j.saldo, retirado ? 'Saiu da partida' : 'Falência');
     for (const c of j.cartas) if (credor) this.j(credor).cartas.push(c); else this.devolverCartaLivre(c);
-    Object.assign(j, { cartas: [], falido: true, preso: 0 });
+    Object.assign(j, { cartas: [], falido: true, preso: 0 }); if (retirado) j.retirado = true;
     e.dividas = e.dividas.filter((d) => d.de !== j.nome).map((d) => (d.para === j.nome ? { ...d, para: null } : d));
     e.trocas = e.trocas.filter((t) => t.de !== j.nome && t.para !== j.nome);
-    this.ev('falencia', { quem: j.nome, credor });
+    this.ev('falencia', { quem: j.nome, credor, ...(retirado && { retirado }) });
     if (this.vivos.length === 1) {
       Object.assign(e, { status: 'encerrada', fase: 'fim', vencedor: this.vivos[0].nome, dividas: [], trocas: [] });
       this.ev('vitoria', { quem: e.vencedor });
@@ -372,6 +373,13 @@ export function administrar(estado, acao, { rng }) {
     e.status = 'ativa';
   } else if (acao.tipo === 'encerrar') {
     e.status = 'encerrada';
+  } else if (acao.tipo === 'retirar') {
+    const j = m.j(acao.nome);
+    exigir(j && !j.falido, 'Escolha alguém da partida.');
+    if (e.status === 'preparada') {
+      exigir(e.jogadores.length > 2, 'Precisam sobrar pelo menos 2 pessoas.');
+      e.jogadores = e.jogadores.filter((x) => x !== j);
+    } else { m.falir(j, true); m.conferirLinha(); }
   } else if (acao.tipo === 'corrigir') {
     const j = m.j(acao.nome);
     const motivo = typeof acao.motivo === 'string' ? acao.motivo.trim() : '';

@@ -209,6 +209,20 @@ test('falência para o banco deixa os bens vagos; último que sobra vence', () =
   assert.deepEqual([v.status, v.vencedor], ['encerrada', 'Bruno']);
 });
 
+test('retirar: antes de começar sai da lista; no meio, tudo volta ao banco, dívidas e vez seguem', () => {
+  const tira = (e, nome) => administrar(e, { tipo: 'retirar', nome }, zero).estado;
+  let p = administrar(null, { tipo: 'criar', participantes: ['Miguel', 'Bruno', 'Carol'] }, zero).estado;
+  p = tira(p, 'Bruno'); assert.equal(p.jogadores.length, 2); recusa(() => tira(p, 'Carol'), /pelo menos 2/);
+  let e = mesa(); dar(e, 'Miguel', 1, 3, 5); e.props[1].casas = 2; e.props[5].hipotecada = true;
+  e.dividas = [{ de: 'Bruno', para: 'Miguel', valor: 30000, motivo: 'x' }, { de: 'Miguel', para: 'Carol', valor: 9, motivo: 'y' }]; e.fase = 'carta';
+  e = tira(e, 'Miguel');
+  assert.deepEqual([e.props, e.vez, e.fase, e.status], [{}, 1, 'rolar', 'ativa']);
+  assert.deepEqual([e.jogadores[0].falido, e.jogadores[0].retirado, e.jogadores[0].saldo, e.jogadores[2].saldo], [true, true, 0, 25000]);
+  assert.deepEqual(e.dividas, [{ de: 'Bruno', para: null, valor: 30000, motivo: 'x' }]);
+  recusa(() => tira(e, 'Miguel'), /Escolha alguém/); recusa(() => tira(e, 'Zé'), /Escolha alguém/);
+  const v = tira({ ...e, status: 'pausada' }, 'Carol'); assert.deepEqual([v.status, v.vencedor], ['encerrada', 'Bruno']);
+});
+
 test('troca: valida posse, só o destinatário aceita', () => {
   let e = mesa(); dar(e, 'Bruno', 1);
   const nada = { dinheiro: 0, cartas: 0, props: [] };

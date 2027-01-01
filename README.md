@@ -35,24 +35,26 @@ O comando liga o jogo, abre um endereço público pelo túnel gratuito [localhos
 1. Crie o codespace: `gh codespace create -R maniaadesivosltda/rua-sete -b main --idle-timeout 240m`, ou no site, em **Code > Codespaces > Create codespace on main**. O jogo inicia sozinho. O registro fica em `/tmp/rua-sete.log`; se precisar, rode `npm start`.
 2. Na aba **PORTS**, clique com o botão direito na porta 3000 e escolha **Port Visibility > Public**. Confira isso toda vez que reabrir o codespace.
 3. Copie o endereço da porta 3000, que termina em `-3000.app.github.dev`.
-4. **Miguel deve abrir esse endereço e entrar antes de divulgar o link.** Não há senha: quem tocar primeiro no nome Miguel vira o administrador.
+4. **Miguel deve abrir esse endereço e entrar antes de divulgar o link.** Não há senha: quem tocar no nome Miguel vira administrador.
 5. Coloque o endereço em `docs/endereco.json` e envie para o `main`: `{ "url": "https://SEU-CODESPACE-3000.app.github.dev" }`.
 6. Mande a página do Pages para o grupo.
 
 Quando terminar, pare o codespace em <https://github.com/codespaces> e deixe a `url` vazia de novo.
 
-## Liberar um nome
+## Nomes e aparelhos
 
-- **Os outros seis:** Miguel usa **Administrar > Liberar nome**.
-- **Miguel:** só pelo terminal do codespace, com o jogo rodando:
+- Cada nome pode estar em mais de um aparelho ao mesmo tempo. Nenhum nome fica bloqueado.
+- **Trocar nome**, no cartão do saldo, volta para a escolha de nomes.
+- **Atenção:** quem tiver o link pode entrar como qualquer pessoa, inclusive Miguel, que administra a partida.
+- **Administrar > Desconectar aparelhos** tira todos os aparelhos de um nome. Em **Meus outros aparelhos**, só fica o que deu a ordem.
+- **Administrar > Retirar da partida** tira alguém do jogo; propriedades e dinheiro voltam ao banco.
+- Para desconectar todos os aparelhos do Miguel, no terminal da máquina do jogo:
 
   ```sh
   npm run liberar-miguel
   ```
 
-  Entre de novo logo em seguida, antes de outra pessoa.
-
-Limpar os dados do site ou usar janela anônima faz o aparelho perder o nome. Nesse caso, libere e entre de novo.
+Limpar os dados do site ou usar janela anônima faz o aparelho esquecer o nome. É só entrar de novo.
 
 ## Rodar no computador
 

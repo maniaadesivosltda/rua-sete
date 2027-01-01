@@ -59,14 +59,28 @@ async function ambiente(t) {
 }
 const ate = async (cond, oque) => { for (let i = 0; i < 200; i++) { if (cond()) return; await new Promise((r) => setTimeout(r, 10)); } assert.fail(`não aconteceu: ${oque}`); };
 
-test('dois aparelhos no mesmo nome ao mesmo tempo: só um entra', async (t) => {
+test('vários aparelhos no mesmo nome: todos entram, jogam e veem o mesmo estado', async (t) => {
   const a = await ambiente(t);
   const ps = Array.from({ length: 10 }, () => a.aparelho());
   const r = await Promise.all(ps.map((p) => p.entrar('Carol')));
-  assert.deepEqual(r.map((x) => x.status).sort(), [200, ...Array(9).fill(409)]);
-  const dono = ps[r.findIndex((x) => x.status === 200)];
-  assert.equal((await dono.entrar('Bruno')).status, 409);
-  assert.equal((await dono.pedir('/api/entrada')).eu, 'Carol');
+  assert.deepEqual(r.map((x) => x.status), Array(10).fill(200));
+  const [um, dois] = ps;
+  assert.equal((await um.entrar('Bruno')).status, 409);
+  const g = await a.grupo(['Miguel', 'Bruno']);
+  await g.Miguel.admin('criar', { participantes: ['Carol', 'Bruno'] }); await g.Miguel.admin('iniciar');
+  await um.ouvir(); await dois.ouvir(); await ate(() => um.ultimo && dois.ultimo, 'os dois receberem');
+  const e = await um.estado(); const daVez = e.jogadores[e.vez].nome === 'Carol' ? [um, dois] : [g.Bruno, g.Bruno];
+  // A mesma jogada pedida pelos dois aparelhos ao mesmo tempo só vale uma vez.
+  const s = await Promise.all(daVez.map((p) => p.jogar('rolar', {}, randomUUID(), e.versao)));
+  assert.deepEqual(s.map((x) => x.status).sort(), [200, 409]);
+  await ate(() => um.ultimo.estado.versao === e.versao + 1 && dois.ultimo.estado.versao === e.versao + 1, 'os dois verem a jogada');
+  assert.deepEqual(um.ultimo.estado, dois.ultimo.estado);
+  // Trocar de nome num aparelho não mexe no outro.
+  assert.equal((await um.pedir('/api/sair')).status, 200);
+  assert.equal((await um.pedir('/api/entrada')).eu, null);
+  assert.equal((await um.entrar('Geovana')).status, 200);
+  assert.equal((await dois.pedir('/api/entrada')).eu, 'Carol'); assert.equal(dois.saiu, false);
+  um.desligar(); dois.desligar();
 });
 
 test('a chave do aparelho é a única credencial', async (t) => {
@@ -83,7 +97,7 @@ test('a chave do aparelho é a única credencial', async (t) => {
 test('jogador comum não usa poderes do Miguel, não mexe em saldo e não joga fora da vez', async (t) => {
   const a = await ambiente(t);
   const g = await a.grupo(['Miguel', 'Bruno', 'Carol']);
-  for (const [tipo, extra] of [['criar', { participantes: ['Bruno', 'Carol'] }], ['iniciar'], ['pausar'], ['encerrar'], ['liberar', { nome: 'Carol' }], ['corrigir', { nome: 'Bruno', valor: 999, motivo: 'quero mais' }]])
+  for (const [tipo, extra] of [['criar', { participantes: ['Bruno', 'Carol'] }], ['iniciar'], ['pausar'], ['encerrar'], ['liberar', { nome: 'Carol' }], ['retirar', { nome: 'Carol' }], ['corrigir', { nome: 'Bruno', valor: 999, motivo: 'quero mais' }]])
     assert.equal((await g.Bruno.admin(tipo, extra)).status, 403, tipo);
   assert.equal((await g.Bruno.pedir('/api/admin', { nome: 'Miguel', id: randomUUID(), acao: { tipo: 'pausar' } })).status, 403);
   await g.Miguel.admin('criar', { participantes: ['Miguel', 'Bruno', 'Carol'] });
@@ -121,16 +135,25 @@ test('compra enviada duas vezes: só uma vale', async (t) => {
   assert.equal((await g.Miguel.pedir('/api/extrato').then((r) => Object.values(r).filter((x) => x?.motivo?.startsWith('Compra')))).length, 1);
 });
 
-test('liberar nomes: Miguel solta os outros; o dele só pelo comando', async (t) => {
+test('banco antigo: quem já tinha entrado continua dentro, e desconectado não volta', async (t) => {
+  const a = await ambiente(t); const p = a.aparelho(); const { createHash } = await import('node:crypto'); const { DatabaseSync } = await import('node:sqlite');
+  const d = new DatabaseSync(a.banco); d.prepare('INSERT INTO sessoes (nome, chave) VALUES (?, ?)').run('Carol', createHash('sha256').update(p.chave).digest('hex')); d.exec('PRAGMA user_version = 0'); d.close();
+  await a.reiniciar(); assert.equal((await p.pedir('/api/entrada')).eu, 'Carol');
+  const g = await a.grupo(['Miguel']); await g.Miguel.admin('liberar', { nome: 'Carol' });
+  await a.reiniciar(); assert.equal((await p.pedir('/api/entrada')).eu, null);
+});
+
+test('desconectar: Miguel solta qualquer nome e mantém o próprio aparelho; o comando solta todos', async (t) => {
   const a = await ambiente(t);
   const g = await a.grupo(['Miguel', 'Bruno']);
   await g.Bruno.ouvir();
-  assert.equal((await g.Miguel.admin('liberar', { nome: 'Miguel' })).status, 403);
+  const outro = a.aparelho(); assert.equal((await outro.entrar('Miguel')).status, 200);
+  assert.equal((await g.Miguel.admin('liberar', { nome: 'Miguel' })).status, 200);
+  assert.equal((await outro.pedir('/api/estado')).status, 401); assert.equal((await g.Miguel.pedir('/api/estado')).status, 200);
   assert.equal((await g.Miguel.admin('liberar', { nome: 'Bruno' })).status, 200);
   await ate(() => g.Bruno.saiu, 'Bruno ser desconectado');
   assert.equal((await g.Bruno.pedir('/api/estado')).status, 401);
   assert.equal((await a.aparelho().entrar('Bruno')).status, 200);
-  assert.equal((await a.aparelho().entrar('Miguel')).status, 409);
   execFileSync(process.execPath, [fileURLToPath(new URL('../src/liberar-miguel.js', import.meta.url))], { env: { ...process.env, BANCO: a.banco } });
   assert.equal((await g.Miguel.admin('pausar')).status, 401);
   assert.equal((await a.aparelho().entrar('Miguel')).status, 200);

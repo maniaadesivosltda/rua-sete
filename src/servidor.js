@@ -25,10 +25,11 @@ class Falha extends Error { constructor(status, msg) { super(msg); this.status =
 export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => randomInt(n), relogio = Date.now, log = console.log } = {}) {
   const db = abrir(banco);
   const q = {
-    sessao: db.prepare('SELECT nome FROM sessoes WHERE chave = ?'),
-    ocupados: db.prepare('SELECT nome FROM sessoes'),
-    entrar: db.prepare('INSERT OR IGNORE INTO sessoes (nome, chave) VALUES (?, ?)'),
-    liberar: db.prepare('DELETE FROM sessoes WHERE nome = ?'),
+    sessao: db.prepare('SELECT nome FROM aparelhos WHERE chave = ?'),
+    ocupados: db.prepare('SELECT DISTINCT nome FROM aparelhos'),
+    entrar: db.prepare('INSERT OR IGNORE INTO aparelhos (nome, chave) VALUES (?, ?)'),
+    sair: db.prepare('DELETE FROM aparelhos WHERE chave = ?'),
+    desconectar: db.prepare('DELETE FROM aparelhos WHERE nome = ? AND chave <> ?'),
     ler: db.prepare('SELECT estado FROM partida WHERE id = 1'),
     gravar: db.prepare('INSERT INTO partida (id, estado) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET estado = excluded.estado'),
     jaFoi: db.prepare('SELECT 1 FROM jogadas WHERE nome = ? AND id = ?'),
@@ -118,14 +119,22 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       if (!NOMES.includes(pedido.nome)) throw new Falha(400, 'Nome desconhecido.');
       if (nome === pedido.nome) return json(res, 200, { ok: true });
       if (nome) throw new Falha(409, `Este aparelho já entrou como ${nome}.`);
-      // A chave primária do banco garante um só dono, mesmo com cliques simultâneos.
-      if (!q.entrar.run(pedido.nome, chave).changes) throw new Falha(409, 'Este nome acabou de ser ocupado.');
+      // O mesmo nome pode estar em vários aparelhos; cada aparelho tem um nome só.
+      q.entrar.run(pedido.nome, chave);
       json(res, 200, { ok: true });
       log(`${pedido.nome} entrou`);
       return avisar([]);
     }
 
     if (!nome) throw new Falha(401, 'Escolha seu nome para entrar.');
+
+    if (rota === 'POST /api/sair') {
+      q.sair.run(chave);
+      for (const c of conexoes) if (c.chave === chave) { conexoes.delete(c); c.saida.end(); }
+      json(res, 200, { ok: true });
+      log(`${nome} trocou de nome`);
+      return avisar([]);
+    }
 
     if (rota === 'POST /api/estado') return json(res, 200, pacote(ler()));
     if (rota === 'POST /api/extrato') return json(res, 200, q.extrato.all(ler()?.partida ?? 0));
@@ -158,8 +167,8 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       const r = umaVez(nome, id, () => {
         if (acao?.tipo !== 'liberar') return salvar(administrar(ler(), acao ?? {}, ctx()));
         if (!NOMES.includes(acao.nome)) throw new Falha(400, 'Nome desconhecido.');
-        if (acao.nome === ADMIN) throw new Falha(403, `O nome ${ADMIN} só é liberado pelo comando no servidor.`);
-        q.liberar.run(acao.nome);
+        // O aparelho que deu a ordem continua dentro.
+        q.desconectar.run(acao.nome, chave);
         return [];
       });
       log(`${nome} (admin): ${acao.tipo}`);
