@@ -86,7 +86,7 @@ class Mesa {
     if (!compravel(j.pos)) return;
     const p = e.props[j.pos];
     if (!p) { e.fase = 'comprar'; return; }
-    // Quem cai na própria rua pode subir um nível ali, mesmo sem a cor completa.
+    // Quem cai na própria rua pode subir quantos níveis quiser ali, mesmo sem a cor completa.
     if (p.dono === j.nome) { if (casa.grupo) e.melhoria = j.pos; } else this.cobrar(j.nome, p.dono, calcularAluguel(e, j.pos, e.dados[0] + e.dados[1]), `Aluguel: ${casa.nome}`);
   }
 
@@ -127,12 +127,12 @@ class Mesa {
     Object.assign(e, { status: 'encerrada', fase: 'fim', vencedor: e.props[linha.casas[0]].dono, linha: linha.nome, trocas: [] });
     this.ev('vitoria', { quem: e.vencedor, linha: linha.nome });
   }
-  erguer(j, pos, parada = false) {
-    const { e } = this; const p = e.props[pos]; const { obra } = GRUPOS[CASAS[pos].grupo];
-    exigir(Object.values(e.props).reduce((s, x) => s + x.casas, 0) < REGRAS.pecas, 'Acabaram as casas do banco. Espere alguém vender.');
-    exigir(j.saldo >= obra, 'Saldo insuficiente.');
-    this.dinheiro(j.nome, null, obra, `Obra: ${CASAS[pos].nome}`);
-    p.casas++;
+  erguer(j, pos, parada = false, niveis = 1) {
+    const { e } = this; const p = e.props[pos]; const custo = GRUPOS[CASAS[pos].grupo].obra * niveis;
+    exigir(Object.values(e.props).reduce((s, x) => s + x.casas, niveis) <= REGRAS.pecas, 'Acabaram as casas do banco. Espere alguém vender.');
+    exigir(j.saldo >= custo, 'Saldo insuficiente.');
+    this.dinheiro(j.nome, null, custo, `Obra: ${CASAS[pos].nome}`);
+    p.casas += niveis;
     this.ev('obra', { quem: j.nome, pos, casas: p.casas, ...(parada && { parada }) });
   }
   devolverCartaLivre(baralho) {
@@ -251,13 +251,13 @@ const ACOES = {
     exigir(p.casas === Math.min(...ps.map((x) => x.casas)), 'Construa por igual no grupo.');
     m.erguer(j, pos);
   },
-  melhorar(m, j) {
+  melhorar(m, j, { niveis = 1 }) {
     const pos = m.e.melhoria; const p = m.e.props[pos];
-    exigir(Number.isInteger(pos) && pos === j.pos && p?.dono === j.nome, 'Só dá para melhorar ao cair na sua própria rua, uma vez por parada.');
+    exigir(Number.isInteger(pos) && pos === j.pos && p?.dono === j.nome, 'Só dá para melhorar ao cair na sua própria rua.');
     exigir(!p.hipotecada, 'Quite a hipoteca antes de melhorar.');
     exigir(p.casas < 5, 'Já tem hotel aqui.');
-    m.erguer(j, pos, true);
-    m.e.melhoria = null;
+    exigir(Number.isInteger(niveis) && niveis >= 1 && p.casas + niveis <= 5, 'Escolha até o hotel.');
+    m.erguer(j, pos, true, niveis);
   },
   encerrarVez(m) {
     exigir(m.e.fase === 'fim', 'Termine sua jogada primeiro.');

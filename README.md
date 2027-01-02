@@ -82,7 +82,7 @@ Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preço
 - Quem cai em propriedade vaga compra ou não compra. Sem compra, ela continua vaga.
 - O aluguel é o do título; ter a cor inteira só libera construir, por igual, até 4 casas e um hotel. O banco tem 80 peças.
 - São 6 companhias: cobram os dados vezes a taxa (R$ 500 os transportes, R$ 400 os serviços), e o dobro de quem tem as 6. As taxas não estão no manual.
-- **Melhorar ao cair:** quem para na própria rua pode subir um nível ali, uma vez por parada, mesmo sem a cor completa. É regra da turma.
+- **Melhorar ao cair:** quem para na própria rua pode subir ali quantos níveis quiser, até o hotel, pagando cada um, mesmo sem a cor completa. É regra da turma.
 - Hipoteca paga metade do preço; recuperar custa 20% a mais, só na própria vez.
 - Detenção: até 3 rodadas. Em cada uma a pessoa paga R$ 500 e sai, ou fica e tenta uma dupla, que solta de graça. Na 3ª é obrigada a pagar. A carta de saída vale em qualquer uma.
 - Sorte ou Azar: a pessoa da vez aperta **Virar carta**. São 32: sorte costuma trazer dinheiro dos outros jogadores; azar costuma ser imposto. A cena da carta tem profundidade: mexe ao inclinar o celular ou mover o cursor. No iPhone, a pessoa precisa permitir o sensor de movimento.

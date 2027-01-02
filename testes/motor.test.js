@@ -209,7 +209,7 @@ test('falência para o banco deixa os bens vagos; último que sobra vence', () =
   assert.deepEqual([v.status, v.vencedor], ['encerrada', 'Bruno']);
 });
 
-test('melhorar: ao cair na própria rua sobe um nível, mesmo com a cor dividida, uma vez por parada', () => {
+test('melhorar: ao cair na própria rua sobe um ou vários níveis, mesmo com a cor dividida', () => {
   let e = mesa(); dar(e, 'Miguel', 1); dar(e, 'Bruno', 3, 6); e.jogadores[0].pos = 38;
   recusa(() => faz(e, 'Miguel', 'melhorar'), /própria rua/);
   e = faz(e, 'Miguel', 'rolar', {}, dados(1, 2)); assert.deepEqual([e.melhoria, e.fase, e.jogadores[0].pos], [1, 'fim', 1]);
@@ -218,8 +218,14 @@ test('melhorar: ao cair na própria rua sobe um nível, mesmo com a cor dividida
   const presa = structuredClone(e); presa.props[1].hipotecada = true; recusa(() => faz(presa, 'Miguel', 'melhorar'), /hipoteca/);
   const cheia = structuredClone(e); cheia.props[1].casas = 5; recusa(() => faz(cheia, 'Miguel', 'melhorar'), /hotel/);
   const antes = e.jogadores[0].saldo; e = faz(e, 'Miguel', 'melhorar');
-  assert.deepEqual([e.props[1].casas, e.jogadores[0].saldo, e.melhoria, calcularAluguel(e, 1, 0)], [1, antes - 500, null, 100]);
-  recusa(() => faz(e, 'Miguel', 'melhorar'), /uma vez/);
+  assert.deepEqual([e.props[1].casas, e.jogadores[0].saldo, e.melhoria, calcularAluguel(e, 1, 0)], [1, antes - 500, 1, 100]);
+  // Vários níveis na mesma parada, num pagamento só.
+  for (const niveis of [0, -1, 1.5, 5, '2', null]) recusa(() => faz(e, 'Miguel', 'melhorar', { niveis }), /hotel/);
+  const curto = structuredClone(e); curto.jogadores[0].saldo = 1999; recusa(() => faz(curto, 'Miguel', 'melhorar', { niveis: 4 }), /Saldo/);
+  const r = jogar(e, 'Miguel', { tipo: 'melhorar', niveis: 4 }, zero); assert.deepEqual([r.estado.props[1].casas, r.estado.jogadores[0].saldo, r.eventos.filter((x) => x.t === 'dinheiro').length], [5, antes - 2500, 1]);
+  recusa(() => faz(r.estado, 'Miguel', 'melhorar'), /hotel/);
+  const cheio = structuredClone(e); for (let i = 0; i < 16; i++) cheio.props[100 + i] = { dono: 'Carol', casas: i < 15 ? 5 : 3, hipotecada: false };
+  recusa(() => faz(cheio, 'Miguel', 'melhorar', { niveis: 2 }), /banco/); assert.equal(faz(cheio, 'Miguel', 'melhorar').props[1].casas, 2);
   // A obra de um não prende a propriedade do outro na mesma cor, e dá para vender a própria.
   recusa(() => faz(e, 'Miguel', 'hipotecar', { pos: 1 }), /obras/);
   assert.equal(faz(e, 'Bruno', 'hipotecar', { pos: 3 }).props[3].hipotecada, true);

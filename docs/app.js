@@ -1,7 +1,7 @@
-import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE } from './tabuleiro.js?v=20270101k';
-import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra } from './motor.js?v=20270101k';
-import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20270101k';
-import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101k';
+import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE } from './tabuleiro.js?v=20270101l';
+import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra } from './motor.js?v=20270101l';
+import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20270101l';
+import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101l';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -420,7 +420,7 @@ function cartaoTroca(t) {
     ? b({ tipo: 'responderTroca', troca: t.id, aceitar: false }, 'Cancelar proposta', { classe: 'leve' })
     : b({ tipo: 'responderTroca', troca: t.id, aceitar: false }, 'Recusar', { classe: 'perigo' }) + b({ tipo: 'responderTroca', troca: t.id, aceitar: true }, 'Aceitar', { classe: 'sim' })}</div>`;
 }
-// Caiu na própria rua: pode subir um nível ali, uma vez por parada.
+// Caiu na própria rua: pode subir um nível de cada vez ou vários de uma vez.
 function podeMelhorar() {
   const j = jog(eu); const i = estado?.melhoria; const p = estado?.props[i];
   return estado?.status === 'ativa' && minhaVez() && !estado.dividas.length && Number.isInteger(i) && i === j.pos && p?.dono === eu && !p.hipotecada && p.casas < 5;
@@ -428,8 +428,10 @@ function podeMelhorar() {
 function botaoMelhorar() {
   if (!podeMelhorar()) return '';
   const i = estado.melhoria; const c = CASAS[i]; const n = estado.props[i].casas; const { obra } = GRUPOS[c.grupo]; const falta = obra - jog(eu).saldo;
-  const acabou = Object.values(estado.props).reduce((t, x) => t + x.casas, 0) >= REGRAS.pecas;
-  return b({ tipo: 'melhorar' }, `<span class="predio">${construcao(n + 1)}</span><span class="dizeres"><strong>${n ? 'Melhorar construção' : 'Construir aqui'}</strong><span>${n === 4 ? 'Hotel' : `Nível ${n + 1}`} por ${reais(obra)}</span><small>${acabou ? 'Acabaram as casas do banco' : falta > 0 ? `Faltam ${reais(falta)}` : `Aluguel: ${reais(c.aluguel[n])} → ${reais(c.aluguel[n + 1])}`}</small></span>`, { classe: 'melhorar', desliga: falta > 0 || acabou });
+  const sobram = REGRAS.pecas - Object.values(estado.props).reduce((t, x) => t + x.casas, 0); const acabou = sobram <= 0;
+  const varios = Math.min(5 - n, Math.floor(jog(eu).saldo / obra), sobram);
+  return b({ tipo: 'melhorar' }, `<span class="predio">${construcao(n + 1)}</span><span class="dizeres"><strong>${n ? 'Melhorar construção' : 'Construir aqui'}</strong><span>${n === 4 ? 'Hotel' : `Nível ${n + 1}`} por ${reais(obra)}</span><small>${acabou ? 'Acabaram as casas do banco' : falta > 0 ? `Faltam ${reais(falta)}` : `Aluguel: ${reais(c.aluguel[n])} → ${reais(c.aluguel[n + 1])}`}</small></span>`, { classe: 'melhorar', desliga: falta > 0 || acabou })
+    + (varios < 2 ? '' : `<div class="varios" role="group" aria-label="Subir vários níveis">${Array.from({ length: varios - 1 }, (_, k) => { const q = k + 2; return b({ tipo: 'melhorar', niveis: q }, `<span>${n + q === 5 ? 'Hotel' : `Nível ${n + q}`}</span><small>${reais(obra * q)}</small>`, { classe: 'leve' }); }).join('')}</div>`);
 }
 function situacao() {
   if (!estado) return [eu === ADMIN ? 'Crie a partida para começar.' : 'Esperando Miguel criar a partida.', eu === ADMIN ? '<button class="principal" data-abrir="admin">Criar partida</button>' : ''];
