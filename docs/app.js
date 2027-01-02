@@ -1,7 +1,7 @@
-import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE, EMPRESTIMO, parcelaDe, CORES as PADRAO, PALETA } from './tabuleiro.js?v=20270101m';
-import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra, deveAoBanco, valorLado, dividaEntre, abateSugerido } from './motor.js?v=20270101m';
-import { ilustrar, cena, construcao, simbolo, nivel, COBRADOR, FAZ_O_L } from './arte.js?v=20270101m';
-import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101m';
+import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE, EMPRESTIMO, parcelaDe, CORES as PADRAO, PALETA } from './tabuleiro.js?v=20270101n';
+import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra, deveAoBanco, valorLado, dividaEntre, abateSugerido } from './motor.js?v=20270101n';
+import { ilustrar, cena, construcao, simbolo, nivel, COBRADOR, FAZ_O_L } from './arte.js?v=20270101n';
+import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101n';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

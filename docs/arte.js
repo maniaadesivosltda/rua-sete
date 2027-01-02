@@ -11,14 +11,15 @@ const ARTE = {
   'Quartinho do Nizete': r(6, 6, 52, 44, '#7d4bb5', 4) + r(6, 42, 52, 8, '#5b3488') + r(13, 11, 15, 14, '#172a55', 2) + c(22, 17, 3.6, '#ffe9a3') + l('M20.5 11v14', B, 1.4) + p('M37 10l11 6-11 6-11-6z', S) + l('M37 4v6', T, 1.6) + c(37, 19, 3, '#fff3b8') + r(11, 27, 5, 21, M, 1.5) + r(14, 34, 40, 9, V, 3) + r(16, 29, 13, 8, B, 3) + r(50, 32, 5, 16, M, 1.5) + r(14, 41, 38, 4, '#a82525'),
   Brilhante: p('M18 8h28l12 14-26 28L6 22z', '#59c8f2') + p('M18 8l-12 14h15zM46 8l12 14H43z', '#a7e6ff') + p('M18 8h28l-3 14H21z', '#d8f5ff') + p('M21 22h22L32 50z', '#2f9fd6') + p('M6 22h15l11 28z', '#7ad6f7') + l('M18 8h28l12 14-26 28L6 22zM6 22h52M21 22l11 28 11-28M18 8l3 14M46 8l-3 14', '#14507a', 1.3) + estrela(54, 7, 6, B) + estrela(9, 40, 4.5, B),
   'Imposto do 9 Dedos': p('M15 3h34v43l-4.25-4-4.25 4-4.25-4-4.25 4-4.25-4-4.25 4-4.25-4-4.25 4z', B) + r(15, 3, 34, 9, V) + l('M21 18h15M21 24h22M21 30h22', '#9aa2cc', 2.4) + c(45, 39, 11, S) + l('M40.5 43.5l9-9', T, 2.6) + c(41.5, 35.5, 2.2, T) + c(48.5, 42.5, 2.2, T),
+  'Casa do Maçom': r(3, 46, 58, 5, '#c9cfdf', 1) + p('M4 18L32 2l28 16z', '#2c4a8f') + r(6, 18, 52, 4, B) + r(8, 22, 48, 24, '#dfe5f4') + r(9, 22, 6, 24, B) + r(49, 22, 6, 24, B) + c(32, 33, 14, '#17346f') + l('M22 31l10 9 10-9', '#8fd0ff', 3.2) + l('M32 23l-7 19M32 23l7 19', S, 2.8) + c(32, 23, 2.4, S) + c(32, 11.5, 3, S),
   'Casa do Ladico': r(0, 46, 64, 6, '#8bd9a3') + r(44, 7, 6, 13, M) + r(12, 24, 40, 23, '#ffe9a3') + p('M6 26L32 5l26 21z', V) + r(27, 31, 10, 16, M, 1) + c(34.5, 39, 1, S) + r(16, 29, 8, 8, A, 1) + r(40, 29, 8, 8, A, 1) + l('M20 29v8M16 33h8M44 29v8M40 33h8', B, 1.2) + c(8, 43, 5, '#bfe58a') + c(56, 43, 5, '#bfe58a'),
 };
 // Ícones Fluent Emoji 3D, da Microsoft (licença MIT em icones/LICENCA.txt).
 const ICONE = {
-  'Beco da Goiaba': 'peach', 'Rua da Gangorra': 'playground-slide', 'Rua do Pipoqueiro': 'popcorn', 'Rua do Sabiá': 'bird',
-  'Ladeira do Fuxico': 'hibiscus', 'Ladeira do Bolo': 'birthday-cake', 'Ladeira da Lua': 'crescent-moon', 'Travessa do Caju': 'red-apple', 'Travessa do Forró': 'accordion', 'Travessa da Rede': 'beach-with-umbrella',
+  'Beco da Goiaba': 'peach', Cabana: 'house', 'Vila da Paz': 'houses', 'Rua do Sabiá': 'bird',
+  'Ladeira do Fuxico': 'hibiscus', 'Ladeira do Bolo': 'birthday-cake', 'Ladeira da Lua': 'crescent-moon', 'Travessa do Forró': 'accordion', 'Travessa da Rede': 'beach-with-umbrella',
   'Largo do Coreto': 'circus-tent', 'Largo do Cordel': 'books', 'Largo da Feira': 'convenience-store', 'Avenida do Sol': 'sun-with-face', 'Avenida do Ipê': 'cherry-blossom',
-  Leobela: 'shopping-bags', Geraldinho: 'beer-mug', Outback: 'cut-of-meat', 'Iatu Power Shopping': 'department-store',
+  Leobela: 'shopping-bags', Geraldinho: 'beer-mug', Outback: 'cut-of-meat', 'Itaú Power Shopping': 'department-store',
   Bonde: 'tram-car', Balsa: 'ferry', Jardineira: 'bus', Teleférico: 'aerial-tramway', 'Usina de Luz': 'light-bulb', "Caixa-d'Água": 'potable-water',
   Banco: 'bank',
   Largada: 'chequered-flag', Detenção: 'locked', 'Praça do Descanso': 'deciduous-tree', 'Vá para a Detenção': 'police-car',

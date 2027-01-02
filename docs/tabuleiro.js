@@ -42,9 +42,9 @@ export const CASAS = [
   rua('Beco da Goiaba', 'telha', 600, [40, 200, 600, 1800, 3200, 4500]),
   { tipo: 'imposto', nome: 'Imposto do 9 Dedos', valor: 2000 },
   transporte('Bonde'),
-  rua('Rua da Gangorra', 'ceu', 1000),
+  rua('Cabana', 'ceu', 1000),
   carta('correio', 'envelope'),
-  rua('Rua do Pipoqueiro', 'ceu', 1000),
+  rua('Vila da Paz', 'ceu', 1000),
   rua('Rua do Sabiá', 'ceu', 1200),
   { tipo: 'detencao', nome: 'Detenção' },
   rua('Ladeira do Fuxico', 'rosa', 1400),
@@ -52,7 +52,7 @@ export const CASAS = [
   rua('Ladeira do Bolo', 'rosa', 1400),
   rua('Ladeira da Lua', 'rosa', 1600),
   transporte('Balsa'),
-  rua('Travessa do Caju', 'laranja', 1800),
+  rua('Casa do Maçom', 'laranja', 1800),
   carta('fofoca', 'megaphone'),
   rua('Travessa do Forró', 'laranja', 1800),
   rua('Travessa da Rede', 'laranja', 2000),
@@ -75,7 +75,7 @@ export const CASAS = [
   carta('correio', 'postbox'),
   rua('Outback', 'roxo', 3500),
   { tipo: 'restituicao', nome: 'Banco', valor: 2000 },
-  rua('Iatu Power Shopping', 'roxo', 4000),
+  rua('Itaú Power Shopping', 'roxo', 4000),
 ];
 
 // Uma linha é um lado do tabuleiro, de canto a canto. Quem tem todas as propriedades dela vence.
@@ -87,7 +87,7 @@ export const LINHAS = ['de baixo', 'da esquerda', 'de cima', 'da direita'].map((
 export const CARTAS = {
   correio: [
     { icone: 'chequered-flag', texto: 'Chegou um cartão-postal da Largada. Vá até lá.', ir: 0 },
-    { icone: 'shopping-bags', texto: 'Liquidação! Corra para o Iatu Power Shopping.', ir: 39 },
+    { icone: 'shopping-bags', texto: 'Liquidação! Corra para o Itaú Power Shopping.', ir: 39 },
     { icone: 'convenience-store', texto: 'A feira precisa de ajuda. Vá ao Largo da Feira.', ir: 24 },
     { icone: 'tram-car', texto: 'Seu bilhete vale para o próximo transporte.', irProximo: 'transporte' },
     { icone: 'postbox', texto: 'O carteiro errou o endereço. Volte 3 casas.', voltar: 3 },
