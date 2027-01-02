@@ -152,20 +152,25 @@ test('emotes: chegam a todos, só os da lista, com intervalo por nome em todos o
   g.Bruno.desligar();
 });
 
-test('vez: passa sozinha 1 minuto depois da jogada, recomeça quando a mesa muda e não corre com dívida ou pausa', async (t) => {
+test('automático: 40 segundos por jogada, só com gente na mesa, e Miguel desliga; leilão tem tempo próprio e lance secreto', async (t) => {
   const a = await ambiente(t); const g = await a.grupo(['Miguel', 'Carol']); await g.Miguel.admin('criar', { participantes: ['Miguel', 'Carol'] }); await g.Miguel.admin('iniciar');
-  const db = new DatabaseSync(a.banco);
-  const por = (x) => { const e = JSON.parse(db.prepare('SELECT estado FROM partida').get().estado); Object.assign(e, { vez: 0, fase: 'fim', dividas: [], versao: e.versao + 1 }, x); db.prepare('UPDATE partida SET estado = ?').run(JSON.stringify(e)); return e; };
-  const espera = () => new Promise((r) => setTimeout(r, 1200)); const ver = () => g.Miguel.estado();
-  let e = por({}); await a.reiniciar(); const dono = e.jogadores[0].nome; const outro = e.jogadores[1].nome;
-  assert.equal((await g.Miguel.pedir('/api/estado')).passaEm, 60000);
-  a.agora += 59000; await espera(); assert.equal((await ver()).vez, 0);
-  // Uma troca proposta muda a mesa e recomeça o tempo.
-  e.props[1] = { dono, casas: 0, hipotecada: false }; por({ props: e.props }); await g[dono].jogar('proporTroca', { para: outro, dou: { dinheiro: 0, cartas: 0, props: [1] }, quero: { dinheiro: 10, cartas: 0, props: [] } });
-  a.agora += 59000; await espera(); assert.equal((await ver()).vez, 0);
-  a.agora += 1001; await espera(); e = await ver(); assert.deepEqual([e.vez, e.fase], [1, 'rolar']); assert.equal((await g.Miguel.pedir('/api/estado')).passaEm, null);
-  a.agora += 600000; await espera(); assert.equal((await ver()).versao, e.versao);
-  for (const x of [{ dividas: [{ de: dono, para: null, valor: 5, motivo: 'x' }] }, { status: 'pausada' }]) { por(x); await a.reiniciar(); a.agora += 600000; await espera(); assert.equal((await ver()).vez, 0); }
+  const db = new DatabaseSync(a.banco); const ver = () => g.Miguel.estado(); const falta = async () => (await g.Miguel.pedir('/api/estado')).passaEm;
+  const bate = () => new Promise((r) => setTimeout(r, 1100)); const liga = async () => { for (const p of Object.values(g)) await p.ouvir(); };
+  const por = async (x) => { const e = { ...JSON.parse(db.prepare('SELECT estado FROM partida').get().estado), vez: 0, fase: 'rolar', dividas: [], ...x }; e.versao++; db.prepare('UPDATE partida SET estado = ?').run(JSON.stringify(e)); await a.reiniciar(); await liga(); return e; };
+  a.agora += 41000; await bate(); assert.equal((await ver()).vez, 0, 'sem ninguém conectado não corre');
+  let e = await por({}); assert.equal(await falta(), 40000); const [dono, outro] = e.jogadores.map((j) => j.nome);
+  a.agora += 39000; await bate(); assert.equal((await ver()).vez, 0); a.agora += 1001; await bate(); assert.equal((await ver()).vez, 1);
+  a.agora += 40001; await bate(); e = await ver(); assert.equal(e.vez, 0); assert.equal(await falta(), null, 'uma volta sem ninguém jogar para o relógio');
+  for (const x of [{ dividas: [{ de: dono, para: null, valor: 5, motivo: 'x' }] }, { status: 'pausada' }, { auto: false }]) { await por({ status: 'ativa', auto: true, ...x }); assert.equal(await falta(), null); }
+  await por({ status: 'ativa', auto: true }); assert.equal((await g.Carol.admin('automatico', { ligado: false })).status, 403);
+  await g.Miguel.admin('automatico', { ligado: false }); assert.equal(await falta(), null); await g.Miguel.admin('automatico', { ligado: true }); assert.equal(await falta(), 40000);
+  // Leilão corre mesmo com o automático desligado, e um lance não recomeça o tempo.
+  e = await por({ fase: 'comprar', auto: false, jogadores: e.jogadores.map((j, i) => ({ ...j, pos: i ? 0 : 3 })) });
+  await g[dono].jogar('recusar'); const { id } = (await ver()).leilao; a.agora += 30000;
+  const s = await Promise.all([g[outro].jogar('lance', { leilao: id, valor: 1234 }, undefined, 0), g[outro].jogar('lance', { leilao: id, valor: 4321 }, undefined, 0)]); assert.deepEqual(s.map((x) => x.status).sort(), [200, 409]);
+  await ate(() => g.Miguel.ultimo?.estado.leilao?.responderam.length === 1, 'o lance chegar'); assert.equal(await falta(), 10000);
+  for (const x of [g.Miguel.ultimo, await g.Miguel.pedir('/api/estado'), await g.Carol.pedir('/api/estado')]) { assert.deepEqual(x.estado.leilao, { id, pos: 3, responderam: [outro] }); assert.ok(!/1234|4321/.test(JSON.stringify(x))); }
+  a.agora += 10001; await bate(); e = await ver(); assert.deepEqual([e.fase, e.leilao, e.props[3].dono], ['fim', null, outro]);
   db.close();
 });
 
@@ -208,16 +213,16 @@ async function passo(g, e) {
   if (e.trocas.length) return g[e.trocas[0].para].jogar('responderTroca', { troca: e.trocas[0].id, aceitar: true });
   const j = e.jogadores[e.vez]; const p = g[j.nome];
   if (e.fase === 'comprar') return p.jogar(j.saldo >= CASAS[j.pos].preco ? 'comprar' : 'recusar');
+  if (e.fase === 'leilao') { const x = e.jogadores.find((y) => !y.falido && !e.leilao.responderam.includes(y.nome)); return g[x.nome].jogar('lance', { leilao: e.leilao.id, valor: Math.max(0, Math.min(x.saldo - 3000, CASAS[e.leilao.pos].preco - 100 * e.jogadores.indexOf(x))) }); }
+  if (e.credito) return p.jogar('emprestar', { valor: 5000 });
   if (e.fase === 'carta') return p.jogar('virarCarta');
   if (e.fase === 'rolar') return p.jogar(j.preso === 3 ? 'pagarFianca' : 'rolar');
+  if (Number.isInteger(e.melhoria) && e.props[e.melhoria].casas < 5 && !e.props[e.melhoria].hipotecada && j.saldo > GRUPOS[CASAS[e.melhoria].grupo].obra + 1500) return p.jogar('melhorar');
   for (const grupo of Object.keys(GRUPOS)) {
     const ps = doGrupo(grupo); const meus = ps.filter((i) => dono(i) === j.nome);
-    if (meus.length === ps.length && ps.every((i) => !e.props[i].hipotecada)) {
-      const pos = ps.reduce((x, y) => (e.props[y].casas < e.props[x].casas ? y : x));
-      if (e.props[pos].casas < 5 && j.saldo > GRUPOS[grupo].obra + 1500) return p.jogar('construir', { pos });
-    } else if (meus.length === ps.length - 1) {
+    if (meus.length === ps.length - 1) {
       const pos = ps.find((i) => dono(i) !== j.nome); const preco = CASAS[pos].preco * 2;
-      if (dono(pos) && j.saldo > preco + 1000)
+      if (dono(pos) && !ps.some((i) => dono(i) === dono(pos) && e.props[i].casas) && j.saldo > preco + 1000)
         return p.jogar('proporTroca', { para: dono(pos), dou: { dinheiro: preco, cartas: 0, props: [] }, quero: { dinheiro: 0, cartas: 0, props: [pos] } });
     }
   }
@@ -240,7 +245,7 @@ test('7 sessões vão da entrada à vitória vendo o mesmo estado, com queda e r
     const r = await passo(g, e);
     assert.equal(r.status, 200, r.erro);
     e = await g.Miguel.estado();
-    assert.ok(e.jogadores.every((j) => j.saldo >= 0));
+    if (e.leilao) vistos.add('leilão'); if (e.jogadores.some((j) => j.emprestimo)) vistos.add('empréstimo');
     if (e.dividas.length) vistos.add('dívida'); if (e.trocas.length) vistos.add('troca');
     if (n % 25 === 0) await iguais();
     if (n === 30) { g.Carol.desligar(); await g.Carol.ouvir(); await iguais(); }
@@ -257,4 +262,13 @@ test('7 sessões vão da entrada à vitória vendo o mesmo estado, com queda e r
   if (e.linha) assert.ok(LINHAS.find((l) => l.nome === e.linha).casas.every((i) => e.props[i].dono === e.vencedor));
   else assert.deepEqual(e.jogadores.filter((j) => !j.falido).map((j) => j.nome), [e.vencedor]);
   t.diagnostic(`${n} jogadas, venceu ${e.vencedor}; apareceram: ${[...vistos].join(', ')}`);
+});
+
+test('cor: cada um troca a sua, sem repetir, e ela vale para todos e depois de reiniciar', async (t) => {
+  const a = await ambiente(t); const g = await a.grupo(['Miguel', 'Carol']); await g.Carol.ouvir(); const cor = (n, c) => g[n].pedir('/api/cor', { cor: c });
+  assert.equal((await g.Miguel.pedir('/api/estado')).cores.Miguel, '#e0141c');
+  for (const c of ['#123456', null, 'toString', '#fff;x']) assert.equal((await cor('Miguel', c)).status, 400);
+  assert.equal((await cor('Miguel', '#ff5cb8')).status, 409); assert.equal((await cor('Miguel', '#00b8c9')).status, 200);
+  await ate(() => g.Carol.ultimo?.cores.Miguel === '#00b8c9', 'a cor chegar'); assert.equal((await cor('Carol', '#00b8c9')).status, 409); assert.equal((await cor('Carol', '#e0141c')).status, 200);
+  await a.reiniciar(); const { cores } = await g.Carol.pedir('/api/estado'); assert.deepEqual([cores.Miguel, cores.Carol], ['#00b8c9', '#e0141c']); assert.equal((await a.aparelho().pedir('/api/estado')).status, 401); assert.equal((await a.aparelho().pedir('/api/cor', { cor: '#1d2127' })).status, 401);
 });

@@ -45,6 +45,7 @@ Quando terminar, pare o codespace em <https://github.com/codespaces> e deixe a `
 
 - Cada nome pode estar em mais de um aparelho ao mesmo tempo. Nenhum nome fica bloqueado.
 - **Trocar nome**, no cartão do saldo, volta para a escolha de nomes.
+- **Minha cor**, no mesmo cartão, troca a cor do peão, das propriedades e do placar para todos. Cor de outra pessoa não pode ser escolhida; vale também nas próximas partidas (`PALETA` em `tabuleiro.js`).
 - **Atenção:** quem tiver o link pode entrar como qualquer pessoa, inclusive Miguel, que administra a partida.
 - **Administrar > Desconectar aparelhos** tira todos os aparelhos de um nome. Em **Meus outros aparelhos**, só fica o que deu a ordem.
 - **Administrar > Retirar da partida** tira alguém do jogo; propriedades e dinheiro voltam ao banco.
@@ -79,17 +80,19 @@ Variáveis opcionais: `PORT` (3000), `HOST` (127.0.0.1) e `BANCO` (`dados/jogo.d
 Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preços e textos próprios. A Detenção, as cartas e a vitória por linha são regras da turma.
 
 - Cada um começa com R$ 25.000 e ganha R$ 2.000 ao passar pela Largada, como no manual. Preços, aluguéis e obras usam a tabela do jogo clássico vezes 10, para combinar com essa escala; o manual não traz a tabela.
-- Quem cai em propriedade vaga compra ou não compra. Sem compra, ela continua vaga.
-- O aluguel é o do título; ter a cor inteira só libera construir, por igual, até 4 casas e um hotel. O banco tem 80 peças.
+- Quem cai em propriedade vaga compra ou leva a leilão. **Leilão fechado**: cada um tem 40 segundos para dar um lance só, que fica no servidor; ninguém vê o valor dos outros, nem o Miguel na tela. O maior leva, no empate vale quem mandou primeiro, e a mesa anuncia quem ganhou e por quanto. Acaba antes se todos responderem. Sem lance, continua vaga.
+- **Banco** (antiga Restituição): quem para recebe R$ 2.000. Quem chega com menos de R$ 5.000 pode pedir R$ 5.000 (5 parcelas) ou R$ 10.000 (10 parcelas), com 7% de juros: R$ 1.070 cada vez que passar pelo Banco, a partir da volta seguinte, parando ou não. A parcela sai mesmo sem saldo, que pode ficar negativo. No fim da partida, o que falta é descontado do saldo. Um empréstimo por vez (`EMPRESTIMO` em `tabuleiro.js`).
+- O aluguel é o do título. O banco tem 80 peças; cada rua vai até 4 casas e um hotel.
 - São 6 companhias: cobram os dados vezes a taxa (R$ 500 os transportes, R$ 400 os serviços), e o dobro de quem tem as 6. As taxas não estão no manual.
-- **Melhorar ao cair:** quem para na própria rua pode subir ali quantos níveis quiser, até o hotel, pagando cada um, mesmo sem a cor completa. É regra da turma.
+- **Construir só onde caiu:** quem para na própria rua pode subir ali quantos níveis quiser, até o hotel, pagando cada um. Ter a cor completa não muda nada: as outras ruas esperam a vez delas. É regra da turma.
 - Hipoteca paga metade do preço; recuperar custa 20% a mais, só na própria vez.
 - Detenção: até 3 rodadas. Em cada uma a pessoa paga R$ 500 e sai, ou fica e tenta uma dupla, que solta de graça. Na 3ª é obrigada a pagar. A carta de saída vale em qualquer uma.
 - Sorte ou Azar: a pessoa da vez aperta **Virar carta**. São 32: sorte costuma trazer dinheiro dos outros jogadores; azar costuma ser imposto. A cena da carta tem profundidade: mexe ao inclinar o celular ou mover o cursor. No iPhone, a pessoa precisa permitir o sensor de movimento.
 - Quem deve pode vender obras pela metade, hipotecar, negociar ou vender a propriedade ao banco pelo preço do tabuleiro.
+- **Pagar com propriedade:** numa troca entre quem deve e quem recebe, a propriedade abate a dívida pelo valor de tabela, ou por outro valor que os dois combinarem. O que sobrar, a pessoa paga em dinheiro.
 - Não vale dar nem emprestar dinheiro: troca com dinheiro precisa de propriedade ou carta em volta.
 - Falência: o credor fica com o dinheiro e as propriedades livres; as hipotecadas voltam ao banco, que repassa o que ainda valem. Se a dívida é com o banco, tudo volta a ficar vago.
-- **Limite da vez:** quem já jogou tem 1 minuto para passar a vez; depois o servidor passa (`LIMITE_VEZ` em `tabuleiro.js`). O tempo recomeça quando algo muda na mesa e não corre com dívida em aberto nem em pausa. Rolar, comprar e virar carta não têm limite.
+- **Jogada automática:** quem demora 40 segundos perde a vez (`LIMITE_VEZ` em `tabuleiro.js`). Na compra, a propriedade vai a leilão; na carta, ela vira sozinha. Miguel liga e desliga em **Administrar**. Não corre com dívida em aberto, em pausa nem sem ninguém conectado, e para depois de uma volta inteira sem ninguém jogar.
 - **Reagir** manda um emote animado para todos ou para uma pessoa. O servidor aceita um a cada 6 segundos por nome (`EMOTES` e `PAUSA_EMOTE` em `tabuleiro.js`).
 - A cor da propriedade indica o aluguel, do mais barato ao mais caro: azul-claro, azul, verde-água, verde, amarelo, laranja, vermelho e preto.
 - Cada cor tem um símbolo, e cada casa do tabuleiro mostra o dono (cor e iniciais) e o nível da obra (1 a 4, ou H de hotel).

@@ -2,8 +2,15 @@
 export const NOMES = ['Miguel', 'Bruno', 'Carol', 'Douglas', 'Maressa', 'Daniel', 'Geovana'];
 export const ADMIN = 'Miguel';
 export const REGRAS = { saldoInicial: 25000, bonus: 2000, fianca: 500, detencao: 10, pecas: 80 };
-// Quem terminou a jogada tem este tempo para passar a vez; depois, o servidor passa.
-export const LIMITE_VEZ = 60_000;
+// Tempo para cada jogada, com o automático ligado, e para os lances do leilão.
+export const LIMITE_VEZ = 40_000;
+// Cor de cada jogador. Cada um pode trocar por outra da paleta que esteja livre.
+export const CORES = { Miguel: '#e0141c', Bruno: '#0b5cff', Carol: '#ffd60a', Douglas: '#6d1fa8', Maressa: '#00893a', Daniel: '#ff7a00', Geovana: '#ff5cb8' };
+export const PALETA = { ...Object.fromEntries(['Vermelho', 'Azul', 'Amarelo', 'Roxo', 'Verde', 'Laranja', 'Rosa'].map((n, i) => [Object.values(CORES)[i], n])), '#00b8c9': 'Turquesa', '#8fdc00': 'Verde-limão', '#7b4320': 'Marrom', '#1d2127': 'Preto', '#f5f5f5': 'Branco', '#8a949e': 'Cinza', '#8c0f3c': 'Vinho' };
+export const LIMITE_LEILAO = 40_000;
+// Banco: só empresta a quem chega com menos que o teto. Plano: valor -> parcelas. Juros em % sobre o valor.
+export const EMPRESTIMO = { teto: 5000, juros: 7, planos: { 5000: 5, 10000: 10 } };
+export const parcelaDe = (valor) => valor * (100 + EMPRESTIMO.juros) / 100 / EMPRESTIMO.planos[valor];
 
 export const GRUPOS = {
   telha: { nome: 'Becos', obra: 500 },
@@ -67,7 +74,7 @@ export const CASAS = [
   transporte('Teleférico'),
   carta('correio', 'postbox'),
   rua('Outback', 'roxo', 3500),
-  { tipo: 'restituicao', nome: 'Restituição do Imposto', valor: 2000 },
+  { tipo: 'restituicao', nome: 'Banco', valor: 2000 },
   rua('Iatu Power Shopping', 'roxo', 4000),
 ];
 

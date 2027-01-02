@@ -13,7 +13,8 @@ export function abrir(caminho = CAMINHO) {
     CREATE TABLE IF NOT EXISTS jogadas (nome TEXT, id TEXT, PRIMARY KEY (nome, id));
     CREATE TABLE IF NOT EXISTS extrato (n INTEGER PRIMARY KEY, partida INTEGER, hora INTEGER, de TEXT, para TEXT,
       valor INTEGER, motivo TEXT, saldo_de INTEGER, saldo_para INTEGER);
-    CREATE TABLE IF NOT EXISTS aparelhos (chave TEXT PRIMARY KEY, nome TEXT NOT NULL);`);
+    CREATE TABLE IF NOT EXISTS aparelhos (chave TEXT PRIMARY KEY, nome TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS cores (nome TEXT PRIMARY KEY, cor TEXT NOT NULL);`);
   // Um nome vale em vários aparelhos. Quem já tinha entrado na tabela antiga (um aparelho por nome) passa para cá, uma vez só.
   if (db.prepare('PRAGMA user_version').get().user_version < 1)
     transacao(db, () => db.exec('INSERT OR IGNORE INTO aparelhos (chave, nome) SELECT chave, nome FROM sessoes; PRAGMA user_version = 1;'));

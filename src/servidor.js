@@ -4,8 +4,8 @@ import { randomInt, createHash } from 'node:crypto';
 import { createGzip, constants } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { abrir, transacao } from './banco.js';
-import { jogar, administrar, Recusa, SEM_VERSAO } from '../docs/motor.js';
-import { NOMES, ADMIN, EMOTES, PAUSA_EMOTE, LIMITE_VEZ } from '../docs/tabuleiro.js';
+import { jogar, administrar, esgotar, Recusa, SEM_VERSAO } from '../docs/motor.js';
+import { NOMES, ADMIN, CORES, PALETA, EMOTES, PAUSA_EMOTE, LIMITE_VEZ, LIMITE_LEILAO } from '../docs/tabuleiro.js';
 
 // O site é estático e mora em docs/, para o GitHub Pages. Este servidor também o entrega, para rodar no próprio PC.
 const PAGINA = 'https://maniaadesivosltda.github.io';
@@ -37,24 +37,31 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
     lancar: db.prepare('INSERT INTO extrato (partida, hora, de, para, valor, motivo, saldo_de, saldo_para) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
     extrato: db.prepare('SELECT * FROM extrato WHERE partida = ? ORDER BY n DESC LIMIT 400'),
   };
+  q.cores = db.prepare('SELECT nome, cor FROM cores');
+  q.pintar = db.prepare('INSERT INTO cores (nome, cor) VALUES (?, ?) ON CONFLICT (nome) DO UPDATE SET cor = excluded.cor');
+  const cores = () => ({ ...CORES, ...Object.fromEntries(q.cores.all().map((x) => [x.nome, x.cor])) });
   const ler = () => { const l = q.ler.get(); return l ? JSON.parse(l.estado) : null; };
   const conexoes = new Set();
   let enderecos = [];
   const ultimoEmote = new Map();
 
-  // O relógio recomeça a cada mudança na mesa. Com dívida em aberto ou pausa, não corre.
-  let prazo = null;
+  // O relógio da jogada recomeça a cada mudança na mesa; o do leilão, não. Com dívida em aberto ou pausa, não corre.
+  // Depois de uma volta inteira só no automático, espera alguém jogar: não há ninguém na mesa.
+  let prazo = null; let sozinhas = 0;
   const marcarPrazo = (e) => {
-    if (e?.status !== 'ativa' || e.fase !== 'fim' || e.dividas.length) prazo = null;
-    else if (prazo?.partida !== e.partida || prazo.versao !== e.versao) prazo = { partida: e.partida, versao: e.versao, ate: relogio() + LIMITE_VEZ };
+    const parado = e?.status !== 'ativa' || (!e.leilao && (e.auto === false || e.dividas.length || sozinhas >= e.jogadores.filter((j) => !j.falido).length));
+    if (parado) { prazo = null; return; }
+    const qual = `${e.partida}:${e.leilao ? `leilao ${e.leilao.id}` : e.versao}`;
+    if (prazo?.qual !== qual) prazo = { qual, ate: relogio() + (e.leilao ? LIMITE_LEILAO : LIMITE_VEZ) };
   };
   marcarPrazo(ler());
 
   const pacote = (estado, eventos = []) => {
-    // A ordem das cartas fica só no servidor.
+    // A ordem das cartas e os lances do leilão ficam só no servidor.
     const { baralhos, ...publico } = estado ?? {};
+    if (publico.leilao) { const { lances, ...l } = publico.leilao; publico.leilao = { ...l, responderam: Object.keys(lances).sort() }; }
     return {
-      agora: relogio(), passaEm: prazo ? Math.max(0, prazo.ate - relogio()) : null, eventos, enderecos, estado: estado ? publico : null,
+      agora: relogio(), passaEm: prazo ? Math.max(0, prazo.ate - relogio()) : null, eventos, enderecos, cores: cores(), estado: estado ? publico : null,
       ocupados: q.ocupados.all().map((x) => x.nome),
       online: [...new Set([...conexoes].map((c) => c.nome))],
     };
@@ -123,7 +130,7 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
     if (typeof pedido.chave !== 'string' || !CHAVE.test(pedido.chave)) throw new Falha(401, 'Escolha seu nome para entrar.');
     const chave = resumo(pedido.chave);
     const nome = q.sessao.get(chave)?.nome;
-    if (rota === 'POST /api/entrada') return json(res, 200, { eu: nome ?? null, ocupados: q.ocupados.all().map((x) => x.nome) });
+    if (rota === 'POST /api/entrada') return json(res, 200, { eu: nome ?? null, cores: cores(), ocupados: q.ocupados.all().map((x) => x.nome) });
 
     if (rota === 'POST /api/entrar') {
       if (!NOMES.includes(pedido.nome)) throw new Falha(400, 'Nome desconhecido.');
@@ -160,6 +167,16 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       return enviar(c, 'estado', pacote(ler()));
     }
 
+    // A cor é da pessoa, não da partida. Duas pessoas nunca ficam com a mesma.
+    if (rota === 'POST /api/cor') {
+      if (typeof pedido.cor !== 'string' || !Object.hasOwn(PALETA, pedido.cor)) throw new Falha(400, 'Cor desconhecida.');
+      const dono = Object.entries(cores()).find(([n, c]) => c === pedido.cor && n !== nome);
+      if (dono) throw new Falha(409, `Essa cor já é de ${dono[0]}.`);
+      q.pintar.run(nome, pedido.cor);
+      json(res, 200, { ok: true });
+      return avisar([]);
+    }
+
     // O intervalo vale por nome, em todos os aparelhos dele. Nada disso toca na partida.
     if (rota === 'POST /api/reagir') {
       const { emote, para = null } = pedido;
@@ -177,7 +194,8 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       const r = umaVez(nome, id, () => {
         const estado = ler();
         if (!SEM_VERSAO.has(acao?.tipo) && estado && versao !== estado.versao) throw new Falha(409, 'A mesa mudou. Confira e tente de novo.');
-        return salvar(jogar(estado, nome, acao, ctx()));
+        const feito = salvar(jogar(estado, nome, acao, ctx())); sozinhas = 0;
+        return feito;
       });
       log(`${nome}: ${acao.tipo}`);
       return json(res, 200, r);
@@ -187,6 +205,7 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
       if (nome !== ADMIN) throw new Falha(403, `Só ${ADMIN} pode fazer isso.`);
       const { id, acao } = pedido;
       const r = umaVez(nome, id, () => {
+        sozinhas = 0;
         if (acao?.tipo !== 'liberar') return salvar(administrar(ler(), acao ?? {}, ctx()));
         if (!NOMES.includes(acao.nome)) throw new Falha(400, 'Nome desconhecido.');
         // O aparelho que deu a ordem continua dentro.
@@ -210,12 +229,15 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
 
   const passarVencida = () => {
     if (!prazo || relogio() < prazo.ate) return;
-    const { partida, versao } = prazo; prazo = null;
+    // Sem ninguém conectado, o tempo não corre.
+    if (!conexoes.size) { prazo.ate = relogio() + LIMITE_VEZ; return; }
+    const { qual } = prazo; prazo = null;
     const eventos = transacao(db, () => {
       const e = ler();
-      if (e?.partida !== partida || e.versao !== versao) return [];
-      log(`${e.jogadores[e.vez].nome}: a vez passou por tempo`);
-      return salvar(jogar(e, e.jogadores[e.vez].nome, { tipo: 'encerrarVez' }, ctx()));
+      if (qual !== `${e?.partida}:${e?.leilao ? `leilao ${e.leilao.id}` : e?.versao}`) return [];
+      log(e.leilao ? 'leilão encerrado' : `${e.jogadores[e.vez].nome}: tempo esgotado (${e.fase})`);
+      if (!e.leilao) sozinhas++;
+      return salvar(esgotar(e, ctx()));
     });
     avisar(eventos);
   };

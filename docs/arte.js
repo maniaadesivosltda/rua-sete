@@ -20,7 +20,7 @@ const ICONE = {
   'Largo do Coreto': 'circus-tent', 'Largo do Cordel': 'books', 'Largo da Feira': 'convenience-store', 'Avenida do Sol': 'sun-with-face', 'Avenida do Ipê': 'cherry-blossom',
   Leobela: 'shopping-bags', Geraldinho: 'beer-mug', Outback: 'cut-of-meat', 'Iatu Power Shopping': 'department-store',
   Bonde: 'tram-car', Balsa: 'ferry', Jardineira: 'bus', Teleférico: 'aerial-tramway', 'Usina de Luz': 'light-bulb', "Caixa-d'Água": 'potable-water',
-  'Restituição do Imposto': 'bank',
+  Banco: 'bank',
   Largada: 'chequered-flag', Detenção: 'locked', 'Praça do Descanso': 'deciduous-tree', 'Vá para a Detenção': 'police-car',
 };
 const icone = (nome, x, y, k) => `<image href="icones/${nome}.png" x="${x}" y="${y}" width="${k}" height="${k}"/>`;
@@ -47,3 +47,8 @@ export function cena() {
     return l(`M${x0} 6Q${x0 + w / 2} 36 ${x1} 6`, '#fff3df', 1.6) + vezes(n, (i) => { const q = (i + 0.5) / n; const x = x0 + w * q; return p(`M${x - 11} ${y(q)}h22v21l-11-7-11 7z`, cores[(i + desvio) % 5]); }); };
   return `<img src="cenas/rua.webp" alt=""><svg viewBox="0 0 700 80">${arco(-6, 350, 9, 0)}${arco(350, 706, 9, 4)}</svg>`;
 }
+
+// Caricatura em desenho: recebe o imposto com a mão aberta.
+export const COBRADOR = `<svg class="cobrador" viewBox="0 0 260 230" aria-hidden="true"><path d="M30 230c0-62 34-84 88-84s88 22 88 84z" fill="#1f3a5f"/><path d="M92 146h52l-26 62z" fill="#fff"/><path d="M110 152h16l6 46-14 20-14-20z" fill="#d81f26"/><path d="M92 146l26 34-30 16-12-42zM144 146l-26 34 30 16 12-42z" fill="#274a78"/><path d="M104 120h28v30c-8 12-20 12-28 0z" fill="#d99f78"/><g class="cabeca"><ellipse cx="70" cy="84" rx="9" ry="14" fill="#dba37c"/><ellipse cx="166" cy="84" rx="9" ry="14" fill="#dba37c"/><ellipse cx="118" cy="80" rx="47" ry="54" fill="#e8b48c"/><path d="M70 74c-6-40 20-58 50-58s54 18 46 58c-4-20-12-30-24-34-18 6-40 4-50 0-10 6-18 16-22 34z" fill="#d9dcdf"/><path d="M71 84c2 44 20 60 47 60s45-16 47-60c-6 12-12 18-20 20-10-8-44-8-54 0-8-2-14-8-20-20z" fill="#eef0f1"/><path d="M92 103c12-12 40-12 52 0-14 4-38 4-52 0z" fill="#d9dcdf"/><path d="M97 110c12 14 30 14 42 0-12 4-30 4-42 0z" fill="#8c2f2a"/><path d="M101 111.500c11 4 23 4 34 0l-3 4c-9 3-19 3-28 0z" fill="#fff"/><path d="M84 64q11-9 22-2M130 62q11-7 22 2" stroke="#b9bec2" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="97" cy="76" r="4.500" fill="#2b2320"/><circle cx="139" cy="76" r="4.500" fill="#2b2320"/><path d="M112 78c-6 14-4 18 6 18s12-4 6-18z" fill="#d99f78"/></g><g class="braco"><path d="M188 222c0-26 4-36 20-44l20 14c-4 16-10 26-14 38z" fill="#1f3a5f"/><path d="M204 180l8-10 22 12-8 12z" fill="#fff"/><path d="M206 172c-8-10-16-14-10-19 5-3 10 1 16 6h32c12 0 12 10 2 12 0 12-10 18-22 15z" fill="#e8b48c"/></g></svg>`;
+// Mão fazendo o L: indicador para cima e polegar para o lado.
+export const FAZ_O_L = `<svg viewBox="0 0 200 230" aria-hidden="true"><g stroke="#b9741c" stroke-width="5" stroke-linejoin="round"><path d="M34 226v-44c-14-10-20-22-20-40h84c22 6 44 6 72 2 22-3 26 26 6 30l-58 12c-6 14-12 20-20 24v16z" fill="#ffc83d"/><rect x="66" y="8" width="38" height="146" rx="19" fill="#ffc83d"/><rect x="40" y="98" width="32" height="62" rx="15" fill="#ffbb2e"/><rect x="18" y="106" width="30" height="58" rx="14" fill="#ffbb2e"/></g><path d="M69 142h32v24H69z" fill="#ffc83d"/><path d="M77 20q8-7 16 0v12q-8 5-16 0z" fill="#ffe3a0"/></svg>`;

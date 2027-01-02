@@ -1,14 +1,16 @@
-import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE } from './tabuleiro.js?v=20270101l';
-import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra } from './motor.js?v=20270101l';
-import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20270101l';
-import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101l';
+import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE, EMPRESTIMO, parcelaDe, CORES as PADRAO, PALETA } from './tabuleiro.js?v=20270101m';
+import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra, deveAoBanco, valorLado, dividaEntre, abateSugerido } from './motor.js?v=20270101m';
+import { ilustrar, cena, construcao, simbolo, nivel, COBRADOR, FAZ_O_L } from './arte.js?v=20270101m';
+import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101m';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const numero = (n) => Number(n).toLocaleString('pt-BR');
-const reais = (n) => `R$\u00a0${numero(n)}`;
-const CORES = { Miguel: '#e0141c', Bruno: '#0b5cff', Carol: '#ffd60a', Douglas: '#6d1fa8', Maressa: '#00893a', Daniel: '#ff7a00', Geovana: '#ff5cb8' };
-const pinta = (n) => `--cor:${CORES[n]};--letra:${['Carol', 'Geovana', 'Daniel'].includes(n) ? '#122b2c' : '#fff'}`;
+const reais = (n) => `${n < 0 ? '−' : ''}R$\u00a0${numero(Math.abs(n))}`;
+// A cor de cada um vem do servidor, porque cada jogador pode trocar a sua.
+const CORES = { ...PADRAO };
+const letraDe = (c) => { const [r, g, a] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return r * 0.3 + g * 0.59 + a * 0.11 > 135 ? '#122b2c' : '#fff'; };
+const pinta = (n) => `--cor:${CORES[n]};--letra:${letraDe(CORES[n])}`;
 const cor = (c) => (c.grupo ? `--g:var(--${c.grupo});--gl:${['telha', 'laranja', 'vermelho', 'amarelo'].includes(c.grupo) ? '#122b2c' : '#fff'}` : c.tipo === 'carta' ? `--g:${c.baralho === 'correio' ? '#4fb3d9' : '#f59ab5'}` : '');
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
@@ -173,6 +175,7 @@ async function verNomes() {
   else {
     try { r = await pedir('/api/entrada'); } catch { recado.textContent = 'Procurando a mesa…'; $('#nomes').inert = true; await acharServidor(); }
   }
+  Object.assign(CORES, r?.cores);
   if (r?.eu) return eu ? undefined : abrirJogo(r.eu);
   if (r) { recado.textContent = 'Toque no seu nome para entrar.'; $('#nomes').inert = false; }
   const html = NOMES.map((n) => `<button class="fachada" style="${pinta(n)};--casa:url(cenas/fachada-${n.toLowerCase()}.webp)" data-entrar="${n}"><span>${n}</span></button>`).join('');
@@ -188,8 +191,8 @@ function abrirJogo(nome) {
 /* ---------- estado e fila de animações ---------- */
 let passaAte = null;
 function contarVez() {
-  const s = passaAte && Math.ceil((passaAte - Date.now()) / 1000);
-  for (const el of document.querySelectorAll('.passa-em')) { el.textContent = s > 0 ? `Passa sozinha em ${s} s` : ''; el.classList.toggle('acabando', s > 0 && s <= 10); }
+  const s = !animando && passaAte && Math.ceil((passaAte - Date.now()) / 1000);
+  for (const el of document.querySelectorAll('.passa-em')) { el.textContent = s > 0 ? `${el.dataset.t ?? 'Passa sozinha em'} ${s} s` : ''; el.classList.toggle('acabando', s > 0 && s <= 10); }
 }
 setInterval(contarVez, 500);
 // Versão nova publicada: recarrega sozinho, sem interromper animação, janela aberta ou toque.
@@ -222,7 +225,7 @@ async function andarFila() {
     while (apertado && Date.now() - apertado < 1500) await espera(20);
     const p = fila.shift();
     const seguido = estado && p.estado && p.estado.versao === estado.versao + 1 && p.estado.partida === estado.partida;
-    info = p;
+    info = p; Object.assign(CORES, p.cores);
     if (seguido && p.eventos.length && !document.hidden && fila.length < 3) {
       pintarAcoes();
       // Pagamentos do mesmo motivo (como os da carta de sorte) voam juntos.
@@ -349,7 +352,7 @@ function pintar() {
 // Refaz a janela aberta quando a partida muda ou os botões voltam a valer.
 function pintarJanela() {
   const d = $('#janela'); if (!d.open || animando) return;
-  if (d.dataset.casa) abrirCasa(Number(d.dataset.casa)); else if (d.dataset.obras) abrirObras(); else if (d.dataset.ranking) abrirRanking();
+  if (d.dataset.casa) abrirCasa(Number(d.dataset.casa)); else if (d.dataset.obras) abrirObras(); else if (d.dataset.cor) abrirCor(); else if (d.dataset.ranking) abrirRanking();
   else if (d.dataset.troca) { if (!podeTrocar(d.dataset.troca)) d.close(); else avaliarTroca(); }
   else if (d.dataset.admin && !$('#conteudo').contains(document.activeElement?.closest('input,select'))) abrirAdmin();
 }
@@ -357,12 +360,12 @@ const pintarObras = (i, n) => { const f = $(`[data-casa="${i}"] .frente`); if (f
 const boneco = (n) => `<span class="peao" style="${pinta(n)}">${n.slice(0, 2)}</span>`;
 // Ordem pelo saldo. O total soma dinheiro, propriedades (a hipotecada vale metade) e obras.
 const mudou = {}; const voltas = {};
-const ordenados = () => (estado?.jogadores ?? []).map((j, i) => ({ j, i, valor: j.falido ? -1 : j.saldo, total: patrimonio(estado, j.nome) })).sort((a, b) => b.valor - a.valor || a.i - b.i);
+const ordenados = () => (estado?.jogadores ?? []).map((j, i) => ({ j, i, valor: j.falido ? -Infinity : j.saldo, total: patrimonio(estado, j.nome) })).sort((a, b) => b.valor - a.valor || a.i - b.i);
 function pintarJogadores() {
   const lista = ordenados();
   por($('#jogadores'), (lista.length ? '<h2 class="rank"><span>Ranking por saldo</span><button class="leve" data-abrir="ranking">Detalhes</button></h2>' : '') + lista.map(({ j, i, valor, total }) => {
     const vez = estado.status !== 'encerrada' && i === estado.vez; const lugar = 1 + lista.filter((x) => x.valor > valor).length;
-    const nota = j.retirado ? 'Saiu' : j.falido ? 'Faliu' : j.preso ? 'Na Detenção' : !info.online.includes(j.nome) ? 'Sem conexão' : vez ? 'Jogando agora' : '';
+    const deve = deveAoBanco(j); const nota = [j.retirado ? 'Saiu' : j.falido ? 'Faliu' : j.preso ? 'Na Detenção' : !info.online.includes(j.nome) ? 'Sem conexão' : vez ? 'Jogando agora' : '', deve && `Deve ${reais(deve)} ao Banco`].filter(Boolean).join(' · ');
     const grupos = Object.keys(estado.props).filter((k) => estado.props[k].dono === j.nome).map((k) => `<i style="${cor(CASAS[k])}">${simbolo(CASAS[k])}</i>`).join('');
     return `<div class="pessoa ${vez ? 'vez' : ''} ${j.falido ? 'fora' : ''}" data-pessoa="${j.nome}" style="${pinta(j.nome)}"><span class="lugar">${j.falido ? '–' : `${lugar}º`}</span>${boneco(j.nome)}<b>${j.nome}${j.nome === eu ? ' (você)' : ''}${nota ? `<small>${nota}</small>` : ''}</b><span class="saldo ${mudou[j.nome] ?? ''}">${numero(vista.saldo[j.nome])}</span><small class="vale">${j.falido ? '' : `total ${reais(total)}`}</small>${grupos ? `<div class="grupos">${grupos}</div>` : ''}<img class="lar" src="cenas/casa-${j.nome.toLowerCase()}.webp" alt=""></div>`;
   }).join(''));
@@ -372,7 +375,7 @@ const ondeEstou = (c) => `${retrato(c)}<span>Você está em<br>${esc(c.nome)}</s
 function pintarEu() {
   const j = jog(eu); const c = j && CASAS[j.pos]; const jogando = estado && estado.status !== 'preparada';
   $('#eu').className = minhaVez() ? 'minha-vez' : '';
-  $('#eu').innerHTML = `<div class="topo" style="${pinta(eu)}">${boneco(eu)}<b>${eu}<button class="mudar-nome" data-abrir="nome">Trocar nome</button></b>${j ? `<img src="cenas/moedas.webp" alt=""><span class="saldo ${mudou[eu] ?? ''}">${reais(vista.saldo[eu])}</span>` : ''}</div><div class="visor"><p class="frase"></p>${jogando ? `<div class="pares">${estado.dados.map((n) => `<span>${bolinhas(n)}</span>`).join('')}</div>` : ''}${jogando && j && !j.falido ? `<p class="onde" style="${cor(c)}">${ondeEstou(c)}</p>` : ''}</div>`;
+  $('#eu').innerHTML = `<div class="topo" style="${pinta(eu)}">${boneco(eu)}<b>${eu}<button class="mudar-nome" data-abrir="nome">Trocar nome</button><button class="mudar-nome" data-abrir="cor">Minha cor</button></b>${j ? `<img src="cenas/moedas.webp" alt=""><span class="saldo ${mudou[eu] ?? ''}">${reais(vista.saldo[eu])}</span>` : ''}</div><div class="visor"><p class="frase"></p>${jogando ? `<div class="pares">${estado.dados.map((n) => `<span>${bolinhas(n)}</span>`).join('')}</div>` : ''}${jogando && j && !j.falido ? `<p class="onde" style="${cor(c)}">${ondeEstou(c)}</p>` : ''}${j?.emprestimo ? `<p class="deve-banco"><img src="icones/bank.png" alt=""><span>Deve <b>${reais(deveAoBanco(j))}</b> ao Banco<br><small>${j.emprestimo.pagas} de ${j.emprestimo.parcelas} pagas, ${reais(j.emprestimo.parcela)} por volta</small></span></p>` : ''}</div>`;
 }
 function pintarPeoes() {
   const casa = {};
@@ -398,7 +401,7 @@ function pintarPosses() {
   const ficha1 = (i) => { const c = CASAS[i]; const p = estado.props[i];
     return `<button class="ficha ${p.hipotecada ? 'hipotecada' : ''}" style="${cor(c)}" data-casa-ver="${i}"><span class="marca-cor">${simbolo(c)}</span><span class="qual"><b>${esc(c.nome)}</b><small>${p.hipotecada ? 'Hipotecada: não cobra' : c.taxa ? `Dados × ${reais(taxaAtual(estado, i))}` : `Aluguel ${reais(calcularAluguel(estado, i, 0))}`}</small>${c.grupo ? nivel(p.casas) : ''}</span><span class="feitas">${p.casas ? construcao(p.casas) : ilustrar(c)}</span></button>`; };
   const minhas = minhasCasas();
-  por($('#posses'), !jog(eu) ? '' : `<h2>Suas propriedades</h2>${minhas.length ? `<button class="leve construir" data-abrir="obras">Construir ou vender casas</button>` : ''}<div class="lista">${minhas.map(ficha1).join('') || '<p class="vazio">Nenhuma ainda. Caia em uma casa à venda para comprar.</p>'}</div>${linhasMinhas()}`);
+  por($('#posses'), !jog(eu) ? '' : `<h2>Suas propriedades</h2>${minhas.length ? `<p class="dica">${estado.dividas.some((d) => d.de === eu) ? 'Toque em uma para vender ao banco ou hipotecar.' : 'Toque em uma para ver o aluguel, vender ou hipotecar.'}</p>` : ''}${minhas.some((i) => estado.props[i].casas) ? '<button class="leve construir" data-abrir="obras">Ver e vender construções</button>' : ''}<div class="lista">${minhas.map(ficha1).join('') || '<p class="vazio">Nenhuma ainda. Caia em uma casa à venda para comprar.</p>'}</div>${linhasMinhas()}`);
 }
 
 const b = (acao, texto, { classe = '', desliga = false } = {}) => `<button data-jogar='${esc(JSON.stringify(acao))}' class="${classe}" ${desliga || enviando || animando ? 'disabled' : ''}>${texto}</button>`;
@@ -406,17 +409,20 @@ function pintarAcoes() {
   const caixa = $('#acoes');
   const [frase, html] = situacao();
   if (!animando) dizer(frase);
-  por(caixa, html); caixa.hidden = !html; contarVez(); pintarCarta(); pintarJanela();
+  por(caixa, html); caixa.hidden = !html; contarVez();
+  const campo = $('#lance'); if (campo && !campo.value && rascunho.id === estado.leilao?.id) campo.value = rascunho.valor; pintarCarta(); pintarJanela();
   if (chegouTroca && !animando) { chegouTroca = false; const p = caixa.querySelector('.proposta'); if (p && !poucoMovimento.matches) tocar(p, [{ opacity: 0, transform: 'translateY(-26px) scale(.94)' }, { opacity: 1, transform: 'translateY(6px) scale(1.02)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE_OUT }).then((a) => a.cancel()); }
   chamarLateral();
 }
 const pecaTroca = (i) => `<span class="peca" style="${cor(CASAS[i])}"><span class="marca-cor">${simbolo(CASAS[i])}</span>${esc(CASAS[i].nome)}${estado.props[i]?.hipotecada ? ' (hipotecada)' : ''}</span>`;
-const valeTroca = (l) => l.dinheiro + l.cartas * REGRAS.fianca + l.props.reduce((t, i) => t + (estado.props[i]?.hipotecada ? valorHipoteca(i) : CASAS[i].preco), 0);
+const valeTroca = (l) => valorLado(estado, l);
 const pecasTroca = (l) => `${l.dinheiro ? `<span class="peca grana">${reais(l.dinheiro)}</span>` : ''}${l.props.map(pecaTroca).join('')}${l.cartas ? '<span class="peca">Carta de saída</span>' : ''}` || '<span class="peca nada">Nada</span>';
 function cartaoTroca(t) {
   const meu = t.de === eu; const outro = meu ? t.para : t.de; const [dou, recebo] = meu ? [t.dou, t.quero] : [t.quero, t.dou];
+  const d = t.abate ? dividaEntre(estado, t.de, t.para) : null;
+  const paga = d ? `<p class="abate">${t.abate >= d.valor ? `Paga toda a dívida de ${d.de}: <b>${reais(t.abate)}</b>` : `Paga <b>${reais(t.abate)}</b> da dívida de ${d.de}. Restam ${reais(d.valor - t.abate)}`}</p>` : '';
   const coluna = (classe, nome, l) => `<div class="coluna ${classe}"><h4>${nome}</h4>${pecasTroca(l)}<small>Vale ${reais(valeTroca(l))}</small></div>`;
-  return `<div class="proposta"><p style="${pinta(outro)}">${boneco(outro)}<b>${meu ? `Você propôs para ${outro}` : `${outro} quer negociar`}</b></p><div class="colunas">${coluna('sai', 'Você dá', dou)}${coluna('entra', 'Você recebe', recebo)}</div>${meu
+  return `<div class="proposta"><p style="${pinta(outro)}">${boneco(outro)}<b>${meu ? `Você propôs para ${outro}` : `${outro} quer negociar`}</b></p><div class="colunas">${coluna('sai', 'Você dá', dou)}${coluna('entra', 'Você recebe', recebo)}</div>${paga}${meu
     ? b({ tipo: 'responderTroca', troca: t.id, aceitar: false }, 'Cancelar proposta', { classe: 'leve' })
     : b({ tipo: 'responderTroca', troca: t.id, aceitar: false }, 'Recusar', { classe: 'perigo' }) + b({ tipo: 'responderTroca', troca: t.id, aceitar: true }, 'Aceitar', { classe: 'sim' })}</div>`;
 }
@@ -433,33 +439,62 @@ function botaoMelhorar() {
   return b({ tipo: 'melhorar' }, `<span class="predio">${construcao(n + 1)}</span><span class="dizeres"><strong>${n ? 'Melhorar construção' : 'Construir aqui'}</strong><span>${n === 4 ? 'Hotel' : `Nível ${n + 1}`} por ${reais(obra)}</span><small>${acabou ? 'Acabaram as casas do banco' : falta > 0 ? `Faltam ${reais(falta)}` : `Aluguel: ${reais(c.aluguel[n])} → ${reais(c.aluguel[n + 1])}`}</small></span>`, { classe: 'melhorar', desliga: falta > 0 || acabou })
     + (varios < 2 ? '' : `<div class="varios" role="group" aria-label="Subir vários níveis">${Array.from({ length: varios - 1 }, (_, k) => { const q = k + 2; return b({ tipo: 'melhorar', niveis: q }, `<span>${n + q === 5 ? 'Hotel' : `Nível ${n + q}`}</span><small>${reais(obra * q)}</small>`, { classe: 'leve' }); }).join('')}</div>`);
 }
+/* ---------- leilão e Banco ---------- */
+// O lance fica só neste aparelho e no servidor: nem a mesa mostra quanto cada um deu.
+let rascunho = {}; let meuLance = {};
+function cartaoLeilao() {
+  const { id, pos, responderam } = estado.leilao; const c = CASAS[pos]; const j = jog(eu); const jogo = j && !j.falido;
+  const lote = `<div class="lote">${retrato(c)}<div><small>Leilão fechado</small><b>${esc(c.nome)}</b><small>Preço de tabela ${reais(c.preco)}</small></div></div><p class="passa-em relogio" data-t="Termina em"></p>`;
+  const faltam = estado.jogadores.filter((x) => !x.falido && !responderam.includes(x.nome)).map((x) => x.nome);
+  const resto = !jogo ? '<p>Lances secretos em andamento.</p>'
+    : responderam.includes(eu) ? `<p class="feito">${meuLance.id === id ? (meuLance.valor ? `Seu lance secreto: <b>${reais(meuLance.valor)}</b>` : 'Você ficou de fora.') : 'Você já respondeu.'}</p><p>Falta responder: ${faltam.join(', ')}</p>`
+    : j.saldo > 0 ? `<label class="campo-lance">R$ <input id="lance" type="number" inputmode="numeric" min="1" max="${j.saldo}" step="1" placeholder="Seu lance" aria-label="Seu lance"></label><div class="somas">${[100, 500, 1000].map((v) => `<button type="button" class="leve" data-lance="${v}">+ ${numero(v)}</button>`).join('')}</div><p class="dica">Só um lance, sem troca. Ninguém vê o valor. O maior leva.</p><button class="sim" data-abrir="dar-lance" ${enviando || animando ? 'disabled' : ''}>Dar lance secreto</button>${b({ tipo: 'lance', leilao: id, valor: 0 }, 'Não quero', { classe: 'leve' })}`
+    : `<p>Sem saldo para dar lance.</p>${b({ tipo: 'lance', leilao: id, valor: 0 }, 'Ficar de fora', { classe: 'leve' })}`;
+  return `<div class="leilao" style="${cor(c)}">${lote}${resto}</div>`;
+}
+async function darLance() {
+  const { id } = estado.leilao; const valor = num('#lance');
+  if (!Number.isInteger(valor) || valor < 1) return avisar('Escreva o valor do lance.');
+  if (valor > jog(eu).saldo) return avisar('O lance não pode passar do seu saldo.');
+  const antes = meuLance; meuLance = { id, valor }; if (!await jogar('lance', { leilao: id, valor })) meuLance = antes;
+}
+const podeEmprestar = () => estado?.status === 'ativa' && minhaVez() && !estado.dividas.length && estado.credito && !jog(eu).emprestimo;
+const cartaoBanco = () => (!podeEmprestar() ? '' : `<div class="banco"><p><img src="icones/bank.png" alt=""><span><b>Quer um empréstimo?</b><small>Juros de ${EMPRESTIMO.juros}%. Você paga uma parcela cada vez que passar pelo Banco.</small></span></p>${Object.entries(EMPRESTIMO.planos).map(([v, n]) => b({ tipo: 'emprestar', valor: Number(v) }, `<strong>${reais(v)}</strong><small>${n} × ${reais(parcelaDe(v))}</small>`, { classe: 'sim' })).join('')}</div>`);
+// Dívida: a conta inteira à vista e um caminho por botão para juntar o que falta.
+function cartaoDivida(d, j, trocas) {
+  const falta = d.valor - j.saldo; const off = animando ? 'disabled' : '';
+  const conta = `<div class="conta"><p><span>${esc(d.motivo)}</span><b>${reais(d.valor)}</b></p><p><span>Você tem</span><b>${reais(j.saldo)}</b></p>${falta > 0 ? `<p class="falta"><span>Falta conseguir</span><b>${reais(falta)}</b></p>` : '<p class="tem"><span>Dá para pagar</span><b>✓</b></p>'}</div>`;
+  const bens = minhasCasas().length;
+  const passos = falta <= 0 ? b({ tipo: 'pagar' }, `Pagar ${reais(d.valor)}`, { classe: 'principal' })
+    : `${bens ? `${d.para ? `<button class="caminho principal" data-abrir="pagar-com" ${off}><span>Pagar com propriedade<small>${d.para} recebe e o valor sai da dívida</small></span></button>` : ''}<button class="caminho leve" data-abrir="ver-posses" ${off}><span>Vender ou hipotecar<small>O banco paga na hora</small></span></button><button class="caminho trocar" data-abrir="troca" ${off}><span>Negociar com outro jogador<small>Troque propriedade por dinheiro</small></span></button>` : ''}`;
+  return [`Você deve ${reais(d.valor)} ${d.para ? `para ${d.para}` : 'ao banco'}.`, `${trocas}${conta}${passos}<button class="perigo desistir" data-abrir="falir" ${off}>Desistir e declarar falência</button>`];
+}
 function situacao() {
   if (!estado) return [eu === ADMIN ? 'Crie a partida para começar.' : 'Esperando Miguel criar a partida.', eu === ADMIN ? '<button class="principal" data-abrir="admin">Criar partida</button>' : ''];
   const e = estado; const j = jog(eu); const atual = e.jogadores[e.vez].nome;
   if (e.status === 'preparada') return ['A mesa está pronta.', eu === ADMIN ? '<button class="principal" data-abrir="iniciar">Iniciar partida</button>' : '<p>Esperando Miguel iniciar.</p>'];
   if (e.status === 'pausada') return ['Partida pausada.', eu === ADMIN ? '<button data-abrir="retomar">Retomar</button>' : ''];
   if (e.status === 'encerrada') return [e.vencedor ? `${e.vencedor} venceu a Rua Sete!${e.linha ? ` Completou a linha ${e.linha}.` : ''}` : 'Partida encerrada.', `<button data-abrir="ranking">Ver resultado</button>${eu === ADMIN ? '<button data-abrir="admin">Nova partida</button>' : ''}`];
+  if (e.leilao) return [`Leilão: ${CASAS[e.leilao.pos].nome}`, cartaoLeilao()];
   const jogo = j && !j.falido;
   const trocas = !jogo ? '' : e.trocas.filter((t) => t.para === eu || t.de === eu).map(cartaoTroca).join('');
   const trocar = jogo ? `<button class="leve trocar" data-abrir="troca" ${animando ? 'disabled' : ''}>Propor troca</button>` : '';
-  const daObra = jogo && gruposMeus().some((g) => g.pode);
-  const obras = jogo ? `<button class="leve construir ${daObra ? 'da' : ''}" data-abrir="obras" ${animando ? 'disabled' : ''}>${daObra ? 'Construir casa' : 'Construções'}</button>` : '';
   const d = e.dividas.find((x) => x.de === eu);
-  if (d) return [`Você deve ${reais(d.valor)}.`, `${trocas}<p>${esc(d.motivo)}. ${j.saldo < d.valor ? `Faltam ${reais(d.valor - j.saldo)}. Venda obras, hipoteque, troque ou venda ao banco em Minhas casas.` : ''}</p>${b({ tipo: 'pagar' }, `Pagar ${reais(d.valor)}`, { classe: 'principal', desliga: j.saldo < d.valor })}${trocar}<button class="perigo" data-abrir="falir" ${animando ? 'disabled' : ''}>Declarar falência</button>`];
+  if (d) return cartaoDivida(d, j, trocas);
   if (e.dividas.length) return [`${e.dividas[0].de} precisa pagar uma dívida.`, trocas + trocar];
-  if (!minhaVez()) return [`Vez de ${atual}`, trocas + obras + trocar];
+  if (!minhaVez()) return [`Vez de ${atual}`, trocas + trocar];
   const casa = CASAS[j.pos];
-  if (e.fase === 'comprar') return [`${casa.nome} está à venda.`, `${trocas}${b({ tipo: 'comprar' }, `Comprar por ${reais(casa.preco)}`, { classe: 'principal', desliga: j.saldo < casa.preco })}${b({ tipo: 'recusar' }, 'Não comprar', { classe: 'leve' })}${trocar}`];
-  if (e.fase === 'carta') return ['Sorte ou azar? Vire a carta.', `${trocas}${b({ tipo: 'virarCarta' }, 'Virar carta', { classe: 'principal' })}${trocar}`];
+  if (e.fase === 'comprar') return [`${casa.nome} está à venda.`, `${trocas}${b({ tipo: 'comprar' }, `<span>Comprar por ${reais(casa.preco)}</span><small class="passa-em" data-t="Vai a leilão em"></small>`, { classe: 'principal', desliga: j.saldo < casa.preco })}${b({ tipo: 'recusar' }, '<span>Não quero<small>Vai a leilão para todos</small></span>', { classe: 'leve' })}${trocar}`];
+  if (e.fase === 'carta') return ['Sorte ou azar? Vire a carta.', `${trocas}${b({ tipo: 'virarCarta' }, '<span>Virar carta</span><small class="passa-em" data-t="Vira sozinha em"></small>', { classe: 'principal' })}${trocar}`];
   if (e.fase === 'rolar') {
     if (j.preso) {
       const ultima = j.preso >= 3; const carta = j.cartas.length ? b({ tipo: 'usarCarta' }, 'Usar carta de saída', { classe: 'leve' }) : '';
       return [ultima ? `Última rodada na Detenção: pague ${reais(REGRAS.fianca)} para sair.` : `Detenção, rodada ${j.preso} de 3. Pague para sair ou fique.`,
-        `${trocas}${b({ tipo: 'pagarFianca' }, `Pagar ${reais(REGRAS.fianca)} e sair`, { classe: 'principal' })}${ultima ? '' : b({ tipo: 'rolar' }, 'Ficar e tentar uma dupla', { classe: 'leve' })}${carta}${trocar}`];
+        `${trocas}${b({ tipo: 'pagarFianca' }, `<span>Pagar ${reais(REGRAS.fianca)} e sair</span><small class="passa-em"></small>`, { classe: 'principal' })}${ultima ? '' : b({ tipo: 'rolar' }, '<span>Tentar sair nos dados<small>Só sai se der dupla</small></span>', { classe: 'leve' })}${carta}${trocar}`];
     }
-    return [e.duplas ? 'Deu dupla! Jogue de novo.' : 'É a sua vez!', `${trocas}${botaoMelhorar()}${b({ tipo: 'rolar' }, 'Rolar os dados', { classe: 'principal rolar' })}${obras}${trocar}`];
+    return [e.duplas ? 'Deu dupla! Jogue de novo.' : 'É a sua vez!', `${trocas}${botaoMelhorar()}${cartaoBanco()}${b({ tipo: 'rolar' }, '<span>Rolar os dados<small class="passa-em"></small></span>', { classe: 'principal rolar' })}${trocar}`];
   }
-  return [podeMelhorar() ? `${casa.nome} é sua! Quer melhorar?` : 'Construa, troque ou passe a vez.', `${trocas}${botaoMelhorar()}${b({ tipo: 'encerrarVez' }, '<span>Passar a vez</span><small class="passa-em"></small>', { classe: 'principal' })}${obras}${trocar}`];
+  return [podeMelhorar() ? `${casa.nome} é sua! Quer melhorar?` : 'Jogada feita! Agora passe a vez.', `${trocas}${botaoMelhorar()}${cartaoBanco()}${b({ tipo: 'encerrarVez' }, '<span>Passar a vez</span><small class="passa-em"></small>', { classe: 'principal' })}${trocar}`];
 }
 /* ---------- janelas ---------- */
 function abrir(html, marca = {}) {
@@ -467,32 +502,26 @@ function abrir(html, marca = {}) {
   if (!d.open) desenhado.delete($('#conteudo'));
   por($('#conteudo'), html); if (!d.open) { d.showModal(); d.scrollTop = 0; }
 }
-// Por que ainda não dá para construir neste grupo (ou '' se dá)
-function travaObra(grupo) {
-  const ps = doGrupo(grupo); const j = jog(eu); const falta = ps.filter((i) => estado.props[i]?.dono !== eu);
-  if (falta.length) return `Falta ${falta.map((i) => `${CASAS[i].nome} (${estado.props[i] ? `de ${estado.props[i].dono}` : 'à venda'})`).join(' e ')}. Sem a cor completa, você sobe um nível quando cai na sua rua.`;
-  if (ps.some((i) => estado.props[i].hipotecada)) return 'Quite a hipoteca do grupo primeiro.';
-  if (ps.every((i) => estado.props[i].casas === 5)) return 'Grupo completo, com hotel em tudo.';
-  if (!minhaVez()) return 'Construa na sua vez.';
-  if (estado.dividas.length) return 'Há uma dívida em aberto.';
-  if (j.saldo < GRUPOS[grupo].obra) return `Faltam ${reais(GRUPOS[grupo].obra - j.saldo)} para construir.`;
-  return '';
-}
-const gruposMeus = () => (!jog(eu) ? [] : Object.keys(GRUPOS).filter((g) => doGrupo(g).some((i) => estado.props[i]?.dono === eu)).map((g) => ({ g, trava: travaObra(g), pode: estado.status === 'ativa' && !travaObra(g) })));
-// Construir e vender são por igual: só a mais baixa sobe e só a mais alta desce.
+// Só se constrói na propriedade em que o peão caiu. Vender é por igual: só a mais alta da cor desce.
+const gruposMeus = () => (!jog(eu) ? [] : Object.keys(GRUPOS).filter((g) => doGrupo(g).some((i) => estado.props[i]?.dono === eu)));
 function botoesObra(i) {
-  const c = CASAS[i]; const p = estado.props[i]; if (!c.grupo || p?.dono !== eu || estado.status !== 'ativa') return '';
-  const ns = doGrupo(c.grupo).filter((k) => estado.props[k]?.dono === eu).map((k) => estado.props[k].casas); const { obra } = GRUPOS[c.grupo];
-  const sobe = !travaObra(c.grupo) && p.casas < 5;
-  return `${sobe ? b({ tipo: 'construir', pos: i }, `${p.casas === 4 ? 'Fazer hotel' : 'Construir'} · ${reais(obra)}`, { desliga: p.casas > Math.min(...ns), classe: 'sim' }) : ''}${p.casas ? b({ tipo: 'venderObra', pos: i }, `Vender · ${reais(obra / 2)}`, { classe: 'leve', desliga: p.casas < Math.max(...ns) }) : ''}`;
+  const c = CASAS[i]; const p = estado.props[i]; if (!c.grupo || p?.dono !== eu || estado.status !== 'ativa' || !p.casas) return '';
+  const ns = doGrupo(c.grupo).filter((k) => estado.props[k]?.dono === eu).map((k) => estado.props[k].casas);
+  return b({ tipo: 'venderObra', pos: i }, `Vender um nível · ${reais(GRUPOS[c.grupo].obra / 2)}`, { classe: 'leve', desliga: p.casas < Math.max(...ns) });
 }
 function abrirObras() {
-  const grupos = gruposMeus();
-  abrir(`<h2>Construções</h2><p class="dica">Com a cor completa, você constrói na sua vez, por igual: nível 1 a 4 e depois o hotel. Ao cair na sua própria rua, sobe um nível ali mesmo sem a cor completa.</p>${grupos.map(({ g, trava }) => `<section class="grupo" style="--g:var(--${g})"><h3><span class="marca-cor">${simbolo({ grupo: g })}</span>${GRUPOS[g].nome}<small>${reais(GRUPOS[g].obra)} por obra</small></h3>${trava ? `<p class="trava">${esc(trava)}</p>` : ''}${doGrupo(g).map((i) => { const p = estado.props[i]; const meu = p?.dono === eu; return `<div class="obra ${meu ? '' : 'alheia'}"><span class="qual"><b>${esc(CASAS[i].nome)}</b><small>${meu ? `Aluguel ${reais(calcularAluguel(estado, i, 0))}${p.casas < 5 ? `, próximo ${reais(CASAS[i].aluguel[p.casas + 1])}` : ''}` : p ? `De ${p.dono}` : 'À venda'}</small>${meu ? nivel(p.casas) : ''}</span><span class="acao">${meu ? botoesObra(i) : ''}</span></div>`; }).join('')}</section>`).join('') || '<p class="vazio">Você ainda não tem nenhuma rua. Compre todas da mesma cor para construir.</p>'}`, { obras: 1 });
+  abrir(`<h2>Construções</h2><p class="dica">Para construir, caia na propriedade e escolha o nível na hora. Aqui você vende níveis pela metade do preço, sempre do mais alto da cor.</p>${gruposMeus().map((g) => `<section class="grupo" style="--g:var(--${g})"><h3><span class="marca-cor">${simbolo({ grupo: g })}</span>${GRUPOS[g].nome}<small>${reais(GRUPOS[g].obra)} por nível</small></h3>${doGrupo(g).map((i) => { const p = estado.props[i]; const meu = p?.dono === eu; return `<div class="obra ${meu ? '' : 'alheia'}"><span class="qual"><b>${esc(CASAS[i].nome)}</b><small>${meu ? `Aluguel ${reais(calcularAluguel(estado, i, 0))}` : p ? `De ${p.dono}` : 'À venda'}</small>${meu ? nivel(p.casas) : ''}</span><span class="acao">${meu ? botoesObra(i) : ''}</span></div>`; }).join('')}</section>`).join('') || '<p class="vazio">Você ainda não tem nenhuma rua.</p>'}`, { obras: 1 });
+}
+function abrirCor() {
+  const de = Object.fromEntries(Object.entries(CORES).map(([n, c]) => [c, n]));
+  abrir(`<h2>Sua cor</h2><p class="dica">Muda seu peão, suas propriedades e seu placar para todo mundo.</p><div class="paleta">${Object.entries(PALETA).map(([c, nome]) => `<button style="--cor:${c};--letra:${letraDe(c)}" data-cor="${c}" aria-pressed="${de[c] === eu}" ${de[c] && de[c] !== eu ? 'disabled' : ''}><b>${nome}</b><small>${de[c] === eu ? 'É a sua' : de[c] ? `De ${de[c]}` : 'Livre'}</small></button>`).join('')}</div>`, { cor: 1 });
+}
+async function trocarCor(cor) {
+  try { await pedir('/api/cor', { cor }); $('#janela').close(); avisar('Cor trocada!'); } catch (erro) { avisar(erro.message); }
 }
 function abrirCasa(i) {
   const c = CASAS[i]; const p = estado?.props[i]; const j = jog(eu); const meu = p?.dono === eu && estado.status === 'ativa' && !j.falido;
-  const TEXTO = { largada: `Ganhe ${reais(REGRAS.bonus)} sempre que passar ou parar aqui.`, detencao: `Só de visita? Nada acontece. Quem está preso fica até 3 rodadas: em cada uma, paga ${reais(REGRAS.fianca)} para sair ou fica e tenta uma dupla. Na última, tem que pagar.`, descanso: 'Descanse. Nada acontece aqui.', 'va-detencao': 'Vá direto para a Detenção, sem ganhar na Largada.', imposto: `Pague ${reais(c.valor)} ao banco.`, restituicao: `Receba ${reais(c.valor)} do banco.`, carta: 'Vire uma carta. Sorte costuma trazer dinheiro dos outros; azar costuma ser imposto.' };
+  const TEXTO = { largada: `Ganhe ${reais(REGRAS.bonus)} sempre que passar ou parar aqui.`, detencao: `Só de visita? Nada acontece. Quem está preso fica até 3 rodadas: em cada uma, paga ${reais(REGRAS.fianca)} para sair ou fica e tenta uma dupla. Na última, tem que pagar.`, descanso: 'Descanse. Nada acontece aqui.', 'va-detencao': 'Vá direto para a Detenção, sem ganhar na Largada.', imposto: `Pague ${reais(c.valor)} ao banco.`, restituicao: `Quem para aqui recebe ${reais(c.valor)}. Quem chega com menos de ${reais(EMPRESTIMO.teto)} pode pedir um empréstimo: ${Object.entries(EMPRESTIMO.planos).map(([v, n]) => `${reais(v)} em ${n} parcelas de ${reais(parcelaDe(v))}`).join(' ou ')}. A parcela sai a cada passagem pelo Banco, parando ou não, e o saldo pode ficar negativo.`, carta: 'Vire uma carta. Sorte costuma trazer dinheiro dos outros; azar costuma ser imposto.' };
   const topo = `<div class="placa">${c.preco ? `<span class="marca-cor">${simbolo(c)}</span><small>${c.grupo ? GRUPOS[c.grupo].nome : 'Companhia'}</small>` : ''}<h2>${esc(c.nome)}</h2></div>`;
   if (!c.preco) return abrir(`<div class="titulo simples" style="${cor(c)}">${topo}<div class="retrato">${ilustrar(c)}</div><p>${TEXTO[c.tipo]}</p></div>`, { casa: i });
   const linhas = [];
@@ -506,7 +535,7 @@ function abrirCasa(i) {
     if (!p.hipotecada && !presa && estado.dividas.some((d) => d.de === eu)) botoes += b({ tipo: 'venderBanco', pos: i }, `Vender ao banco · ${reais(c.preco)}`, { classe: 'leve' });
     if (p.hipotecada) botoes += b({ tipo: 'quitar', pos: i }, `Quitar · ${reais(custoQuitar(i))}`, { desliga: !minhaVez() || estado.dividas.length || j.saldo < custoQuitar(i) });
   }
-  const trava = meu && c.grupo ? travaObra(c.grupo) : '';
+  const trava = !meu || !c.grupo || p.casas === 5 || estado.melhoria === i ? '' : p.hipotecada ? 'Quite a hipoteca para voltar a cobrar e poder construir.' : 'Para construir, caia aqui na sua vez.';
   const agora = !p ? `<small>À venda por</small><strong>${reais(c.preco)}</strong>` : p.hipotecada ? '<small>Hipotecada</small><strong>Não cobra</strong>' : `<small>Aluguel agora</small><strong>${c.taxa ? `${reais(taxaAtual(estado, i))} × dados` : reais(calcularAluguel(estado, i, 0))}</strong>`;
   abrir(`<div class="titulo" style="${cor(c)}">${topo}<div class="corpo-titulo"><div class="lado-a"><div class="retrato">${p?.casas ? construcao(p.casas) : ilustrar(c)}</div>${c.grupo && p ? nivel(p.casas) : ''}<div class="agora">${agora}</div><p class="dono-linha">${p ? `<span style="${pinta(p.dono)}">${boneco(p.dono)}</span><b>${p.dono === eu ? 'É sua' : `De ${p.dono}`}</b>` : '<b>Sem dono</b>'}</p></div>
     <div class="lado-b"><table>${linhas.map(([a, v, atual, d]) => `<tr${atual ? ' class="atual"' : ''}><td>${a}${d}</td><td>${v}</td></tr>`).join('')}</table><dl><div><dt>Preço</dt><dd>${reais(c.preco)}</dd></div>${c.grupo ? `<div><dt>Cada obra</dt><dd>${reais(GRUPOS[c.grupo].obra)}</dd></div>` : ''}<div><dt>Hipoteca</dt><dd>${reais(valorHipoteca(i))}</dd></div><div><dt>Quitar</dt><dd>${reais(custoQuitar(i))}</dd></div></dl>${outras.length ? `<p class="mesma">Mesma cor: ${outras.map((k) => `${esc(CASAS[k].nome)} (${estado?.props[k]?.dono ?? 'à venda'})`).join(', ')}</p>` : ''}</div></div>${trava ? `<p class="trava">${esc(trava)}</p>` : ''}${botoes ? `<div class="botoes">${botoes}</div>` : ''}</div>`, { casa: i });
@@ -523,19 +552,26 @@ function abrirTroca(para) {
       <div class="quantia"><button type="button" class="leve" data-soma="${id}" data-mais="-500" aria-label="Tirar 500">−</button><label>R$ <input type="number" inputmode="numeric" min="0" max="${tem}" step="1" id="${id}-dinheiro" placeholder="0" aria-label="Dinheiro de ${n}"></label><button type="button" class="leve" data-soma="${id}" data-mais="500" aria-label="Somar 500">+</button></div>
       <div class="itens">${minhasCasas(n).map(item).join('')}${cartas.length ? `<label class="item"><input type="checkbox" id="${id}-carta"><span class="marca-cor"></span><span class="qual"><b>Carta de saída</b><small>Sai da Detenção de graça</small></span></label>` : ''}${minhasCasas(n).length || cartas.length ? '' : '<p class="vazio">Sem propriedades ainda.</p>'}</div></section>`;
   };
-  abrir(`<h2>Propor troca</h2><div class="com" role="group" aria-label="Com quem">${outros.map((j) => `<button class="leve" style="${pinta(j.nome)}" data-com="${j.nome}" aria-pressed="${j.nome === para}">${boneco(j.nome)}${j.nome}</button>`).join('')}</div><div class="negocio">${lado(eu, 'dou')}${lado(para, 'quero')}</div><div class="fecho"><p id="saldo-troca" aria-live="polite"></p><button class="sim" data-abrir="enviar-troca">Enviar para ${para}</button></div>`, { troca: para });
+  const deve = dividaEntre(estado, eu, para);
+  const campo = deve ? `<label class="abater"><span>${deve.de === eu ? 'Isto paga da sua dívida' : `Isto paga da dívida de ${deve.de}`}<small>Dívida de ${reais(deve.valor)}. Mude o valor se combinarem outro.</small></span><span class="cifra">R$ <input id="abate" type="number" inputmode="numeric" min="0" max="${deve.valor}" step="1" value="0"></span></label>` : '';
+  abrir(`<h2>${deve?.de === eu ? `Pagar ${para} com propriedade` : 'Propor troca'}</h2><div class="com" role="group" aria-label="Com quem">${outros.map((j) => `<button class="leve" style="${pinta(j.nome)}" data-com="${j.nome}" aria-pressed="${j.nome === para}">${boneco(j.nome)}${j.nome}</button>`).join('')}</div><div class="negocio">${lado(eu, 'dou')}${lado(para, 'quero')}</div>${campo}<div class="fecho"><p id="saldo-troca" aria-live="polite"></p><button class="sim" data-abrir="enviar-troca">Enviar para ${para}</button></div>`, { troca: para });
   avaliarTroca();
 }
 // As mesmas regras do servidor, ditas antes de enviar.
 function avaliarTroca() {
   const para = $('#janela').dataset.troca; if (!para || !$('#saldo-troca')) return;
   const [dou, quero] = [ladoTroca('dou'), ladoTroca('quero')]; const nada = (l) => !l.props.length && !l.cartas;
-  const ruim = (l, n) => l.dinheiro < 0 || !Number.isInteger(l.dinheiro) || l.dinheiro > jog(n).saldo; const deve = (n) => estado.dividas.some((d) => d.de === n);
-  const erro = nada(dou) && nada(quero) ? (dou.dinheiro || quero.dinheiro ? 'Dinheiro só entra junto com propriedade ou carta.' : 'Marque o que você dá e o que você recebe.')
+  const ruim = (l, n) => l.dinheiro < 0 || !Number.isInteger(l.dinheiro) || (l.dinheiro && l.dinheiro > jog(n).saldo); const deve = (n) => estado.dividas.some((d) => d.de === n);
+  let erro = nada(dou) && nada(quero) ? (dou.dinheiro || quero.dinheiro ? 'Dinheiro só entra junto com propriedade ou carta.' : 'Marque o que você dá e o que você recebe.')
     : ruim(dou, eu) ? 'Você não tem esse dinheiro.' : ruim(quero, para) ? `${para} não tem esse dinheiro.`
     : dou.dinheiro && nada(quero) ? `Você está dando dinheiro: marque algo de ${para}.` : quero.dinheiro && nada(dou) ? 'Para receber dinheiro, marque algo seu.'
     : dou.dinheiro && deve(eu) ? 'Quem está devendo não pode dar dinheiro.' : quero.dinheiro && deve(para) ? `${para} está devendo e não pode dar dinheiro.` : '';
-  const [a, z] = [valeTroca(dou), valeTroca(quero)];
+  const [a, z] = [valeTroca(dou), valeTroca(quero)]; const campo = $('#abate'); const d = dividaEntre(estado, eu, para);
+  // Sugere o valor de tabela até a pessoa escrever outro.
+  if (campo && d) { campo.max = d.valor; if (!campo.dataset.meu) campo.value = abateSugerido(estado, { de: eu, para, dou, quero }); }
+  const abate = campo && d ? num('#abate') : 0; const doDevedor = d?.de === eu ? dou : quero;
+  if (!erro && abate) erro = !Number.isInteger(abate) || abate < 0 || abate > d.valor ? `O valor vai até ${reais(d.valor)}.` : nada(doDevedor) ? 'Para pagar a dívida, quem deve precisa dar propriedade ou carta.' : '';
+  if (!erro && abate) { $('#saldo-troca').className = 'bom'; $('#saldo-troca').innerHTML = abate === d.valor ? 'A dívida fica <b>toda paga</b>.' : `A dívida cai para <b>${reais(d.valor - abate)}</b>.`; $('[data-abrir="enviar-troca"]').disabled = enviando || animando; return; }
   $('#saldo-troca').className = erro ? 'falta' : z >= a ? 'bom' : 'ruim';
   $('#saldo-troca').innerHTML = erro || `Você dá <b>${reais(a)}</b> e recebe <b>${reais(z)}</b> em valor.`;
   $('[data-abrir="enviar-troca"]').disabled = !!erro || enviando || animando;
@@ -555,6 +591,7 @@ function abrirAdmin() {
   const partida = !aberta
     ? `<h3>Quem joga?</h3><div class="marcar">${NOMES.map((n) => `<label><input type="checkbox" name="participa" value="${n}" checked> ${n}</label>`).join('')}</div><div class="botoes"><button data-abrir="criar">Criar partida</button></div>`
     : `<div class="botoes">${{ preparada: bt({ tipo: 'iniciar' }, 'Iniciar'), ativa: bt({ tipo: 'pausar' }, 'Pausar'), pausada: bt({ tipo: 'retomar' }, 'Retomar') }[e.status]}<button class="perigo" data-abrir="encerrar">Encerrar partida</button></div>
+      <h3>Jogada automática</h3><p class="dica">${e.auto === false ? 'Desligada: a mesa espera cada um jogar.' : 'Ligada: quem demora 40 segundos perde a vez.'}</p><div class="botoes">${bt({ tipo: 'automatico', ligado: e.auto === false }, e.auto === false ? 'Ligar automático' : 'Desligar automático', e.auto === false ? 'sim' : 'leve')}</div>
       <h3>Corrigir saldo</h3><div class="botoes"><select id="corrigir-quem" aria-label="Quem">${e.jogadores.filter((j) => !j.falido).map((j) => `<option>${j.nome}</option>`).join('')}</select><input id="corrigir-valor" type="number" placeholder="500 ou -500" aria-label="Valor"><input id="corrigir-motivo" maxlength="120" placeholder="Motivo" aria-label="Motivo"><button data-abrir="corrigir">Corrigir</button></div>`;
   const dentro = info.ocupados.filter((n) => n !== ADMIN); const jogam = aberta ? e.jogadores.filter((j) => !j.falido) : [];
   const retirar = jogam.length && (e.status !== 'preparada' || jogam.length > 2) ? `<section class="bloco"><h3>Retirar da partida</h3><p class="dica">${e.status === 'preparada' ? 'A pessoa sai da lista antes de começar.' : 'As propriedades e o dinheiro da pessoa voltam ao banco.'}</p><div class="botoes">${jogam.map((j) => `<button class="leve" data-retirar="${j.nome}">Retirar ${j.nome}</button>`).join('')}</div></section>` : '';
@@ -563,7 +600,7 @@ function abrirAdmin() {
 function abrirRanking() {
   const lista = ordenados(); const maior = Math.max(1, ...lista.map((x) => x.valor));
   const partes = (n) => { const ps = minhasCasas(n); return [jog(n).saldo, ps.reduce((t, i) => t + (estado.props[i].hipotecada ? valorHipoteca(i) : CASAS[i].preco), 0), ps.reduce((t, i) => t + estado.props[i].casas * (GRUPOS[CASAS[i].grupo]?.obra ?? 0), 0)]; };
-  abrir(`<h2>${estado.vencedor ? `${estado.vencedor} venceu!` : 'Ranking por saldo'}</h2><ol class="podio">${lista.map(({ j, valor, total }) => { const [, p, o] = partes(j.nome); return `<li style="${pinta(j.nome)}" class="${j.falido ? 'fora' : ''}"><span class="lugar">${j.falido ? '–' : `${1 + lista.filter((x) => x.valor > valor).length}º`}</span>${boneco(j.nome)}<div><b>${j.nome}</b><strong>${j.retirado ? 'Saiu' : j.falido ? 'Faliu' : reais(valor)}</strong>${j.falido ? '' : `<span class="barra"><i style="width:${Math.max(2, valor / maior * 100)}%"></i></span><small>Propriedades ${reais(p)} · Obras ${reais(o)} · Total ${reais(total)}</small>`}</div></li>`; }).join('')}</ol>`, { ranking: 1 });
+  abrir(`<h2>${estado.vencedor ? `${estado.vencedor} venceu!` : 'Ranking por saldo'}</h2><ol class="podio">${lista.map(({ j, valor, total }) => { const [, p, o] = partes(j.nome); return `<li style="${pinta(j.nome)}" class="${j.falido ? 'fora' : ''}"><span class="lugar">${j.falido ? '–' : `${1 + lista.filter((x) => x.valor > valor).length}º`}</span>${boneco(j.nome)}<div><b>${j.nome}</b><strong>${j.retirado ? 'Saiu' : j.falido ? 'Faliu' : reais(valor)}</strong>${j.falido ? '' : `<span class="barra"><i style="width:${Math.max(2, valor / maior * 100)}%"></i></span><small>Propriedades ${reais(p)} · Obras ${reais(o)} · Total ${reais(total)}</small>${deveAoBanco(j) ? `<small class="deve">Deve ${reais(deveAoBanco(j))} ao Banco: ${j.emprestimo.pagas} de ${j.emprestimo.parcelas} parcelas pagas</small>` : j.acerto ? `<small class="deve">Terminou devendo ${reais(j.acerto)} ao Banco, já descontados do saldo</small>` : ''}`}</div></li>`; }).join('')}</ol>`, { ranking: 1 });
 }
 function abrirSom() {
   abrir(`<h2>Som e animações</h2><div class="som"><label><input type="checkbox" id="som-musica" ${musicaLigada() ? 'checked' : ''}> Música</label><label><input type="checkbox" id="som-efeitos" ${gosto.efeitos ? 'checked' : ''}> Efeitos sonoros</label><label><input type="checkbox" id="ver-animacoes" ${poucoMovimento.matches ? '' : 'checked'}> Animações</label><label>Volume <input type="range" id="som-volume" min="0" max="100" value="${gosto.volume}"></label></div>`);
@@ -572,6 +609,8 @@ const confirmar = (texto, botao, acao, rota) => abrir(`<h2>Tem certeza?</h2><p>$
 
 const num = (s) => Number($(s).value || 0);
 const ABRIR = {
+  cor: abrirCor, 'ver-posses': () => abrirAba('posses'), 'pagar-com': () => abrirTroca(estado.dividas.find((d) => d.de === eu)?.para),
+  'dar-lance': darLance,
   admin: abrirAdmin, obras: abrirObras, ranking: abrirRanking, troca: () => abrirTroca(), fechar: () => $('#janela').close(),
   iniciar: () => admin('iniciar'), retomar: () => admin('retomar'),
   falir: () => confirmar('Você sai da partida e perde tudo. Não dá para desfazer.', 'Declarar falência', { tipo: 'falir' }, 'jogar'),
@@ -580,7 +619,7 @@ const ABRIR = {
   criar: async () => { if (await admin('criar', { participantes: [...document.querySelectorAll('[name=participa]:checked')].map((x) => x.value) })) $('#janela').close(); },
   corrigir: async () => { if (await admin('corrigir', { nome: $('#corrigir-quem').value, valor: num('#corrigir-valor'), motivo: $('#corrigir-motivo').value })) $('#janela').close(); },
   'enviar-troca': async () => {
-    if (await jogar('proporTroca', { para: $('#janela').dataset.troca, dou: ladoTroca('dou'), quero: ladoTroca('quero') })) $('#janela').close();
+    if (await jogar('proporTroca', { para: $('#janela').dataset.troca, dou: ladoTroca('dou'), quero: ladoTroca('quero'), ...($('#abate') && { abate: num('#abate') }) })) $('#janela').close();
   },
 };
 document.addEventListener('click', async (ev) => {
@@ -588,18 +627,21 @@ document.addEventListener('click', async (ev) => {
   if (d.jogar?.includes('virarCarta')) pedirGiro();
   if (d.entrar) { try { await pedir('/api/entrar', { nome: d.entrar }); abrirJogo(d.entrar); } catch (erro) { avisar(erro.message); verNomes(); } }
   else if (d.jogar) { const a = JSON.parse(d.jogar); const { tipo, ...resto } = a; if (await jogar(tipo, resto) && tipo === 'falir') $('#janela').close(); }
-  else if (d.admin) { const { tipo, ...resto } = JSON.parse(d.admin); if (await admin(tipo, resto) && tipo !== 'liberar') $('#janela').close(); }
+  else if (d.admin) { const { tipo, ...resto } = JSON.parse(d.admin); if (await admin(tipo, resto) && !['liberar', 'automatico'].includes(tipo)) $('#janela').close(); }
   else if (d.retirar) confirmar(`${d.retirar} sai da partida.${estado.status === 'preparada' ? '' : ' As propriedades e o dinheiro voltam ao banco. Não dá para desfazer.'}`, `Retirar ${d.retirar}`, { tipo: 'retirar', nome: d.retirar }, 'admin');
   else if (d.abrir) ABRIR[d.abrir]();
   else if (d.aba) abrirAba(d.aba);
   else if (d.com) abrirTroca(d.com);
+  else if (d.cor && d.cor !== '1') trocarCor(d.cor);
   else if (d.emote) reagir(d.emote);
+  else if (d.lance) { const c = $('#lance'); c.value = Math.min(Number(c.max), num('#lance') + Number(d.lance)); rascunho = { id: estado.leilao.id, valor: c.value }; }
   else if (d.alvo !== undefined) { paraQuem = d.alvo; abrirReagir(); }
   else if (d.soma) { const c = $(`#${d.soma}-dinheiro`); c.value = Math.max(0, Math.min(Number(c.max), num(`#${d.soma}-dinheiro`) + Number(d.mais))) || ''; avaliarTroca(); }
   else if (d.casa || d.casaVer) abrirCasa(Number(d.casa ?? d.casaVer));
   else if (el.classList.contains('fechar')) $('#janela').close();
 });
-document.addEventListener('input', (ev) => { if (ev.target.closest('.negocio')) avaliarTroca(); if (ev.target.id === 'som-volume') mudar('volume', ev.target.value); });
+document.addEventListener('keydown', (ev) => { if (ev.target.id === 'lance' && ev.key === 'Enter') { ev.preventDefault(); $('[data-abrir=dar-lance]')?.click(); } });
+document.addEventListener('input', (ev) => { if (ev.target.id === 'abate') { ev.target.dataset.meu = 1; avaliarTroca(); } if (ev.target.id === 'lance') rascunho = { id: estado?.leilao?.id, valor: ev.target.value }; if (ev.target.closest('.negocio')) avaliarTroca(); if (ev.target.id === 'som-volume') mudar('volume', ev.target.value); });
 document.addEventListener('change', (ev) => {
   const s = /^som-(musica|efeitos)$/.exec(ev.target.id)?.[1]; if (s) { mudar(s, ev.target.checked); efeito('moeda'); }
   if (ev.target.id === 'ver-animacoes') { localStorage.setItem('animacoes', ev.target.checked ? '1' : '0'); acalmar(); }
@@ -677,9 +719,9 @@ const rostoCarta = ({ quem, texto, icone, sorte, valor, cada }) => {
   const soltos = Array.from({ length: 9 }, (_, i) => `<i style="left:${(i * 37 + 6) % 94}%;top:${(i * 23 + 5) % 62}%;--p:${1 + i % 3};--a:${i * -0.7}s"></i>`).join('');
   return `<div class="cena-carta"><div class="fundo"></div><div class="raios"></div><img class="figura" src="icones/${icone}.png" alt=""><div class="soltos">${soltos}</div></div><div class="tarja">${sorte ? 'Sorte' : 'Azar'}</div><div class="letra"><small>${quem}</small><p>${esc(texto)}</p>${conta ? `<strong>${conta}</strong>` : ''}</div><div class="brilho"></div>`;
 };
-// Azar: o dedo sobe na frente da carta, balança e vai embora.
+// Azar: a mão faz o L, sobe na frente da carta, balança e vai embora.
 function mostrarDedo(el) {
-  const d = document.createElement('div'); d.className = 'dedo'; d.textContent = '🖕'; d.setAttribute('aria-hidden', 'true'); el.querySelector('.corpo').append(d);
+  const d = document.createElement('div'); d.className = 'dedo'; d.innerHTML = FAZ_O_L; d.setAttribute('aria-hidden', 'true'); el.querySelector('.corpo').append(d);
   const t = (y, k, g) => `translateY(${y}%) scale(${k}) rotate(${g}deg)`;
   tocar(d, poucoMovimento.matches ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }]
     : [{ opacity: 0, transform: t(75, 0.3, 0) }, { opacity: 1, transform: t(-8, 1.15, -8), offset: 0.16 }, { opacity: 1, transform: t(0, 1, 8), offset: 0.28 }, { opacity: 1, transform: t(-3, 1.04, -7), offset: 0.42 }, { opacity: 1, transform: t(0, 1, 6), offset: 0.56 }, { opacity: 1, transform: t(0, 1, 0), offset: 0.82 }, { opacity: 0, transform: t(70, 0.6, 0) }], { duration: 2300, easing: 'ease-in-out' }).then(() => d.remove());
@@ -762,6 +804,18 @@ const ANIMA = {
     if (!poucoMovimento.matches) tocar(el, [{ transform: 'scaleX(.1)' }, { transform: 'none' }], { duration: 500, easing: EASE_OUT }).then((a) => a.cancel());
     await mostrarCartao(`<h3>${esc(c.nome)}</h3>${retrato(c)}<p>Agora é de <b>${quem}</b></p>`, cor(c), 1000);
   },
+  // Leilão, empréstimo e tempo esgotado aparecem para todos, na mesa e no celular.
+  async leilao({ quem, pos }) {
+    if ($('#janela').open) $('#janela').close(); abrirAba('jogar'); navigator.vibrate?.([60, 60, 60]); dizer(`${quem} não comprou: vai a leilão`);
+    await mostrarCartao(`<h3>Leilão!</h3>${retrato(CASAS[pos])}<p><b>${esc(CASAS[pos].nome)}</b><br>Dê seu lance secreto</p>`, cor(CASAS[pos]), 1300);
+  },
+  async arrematou({ quem, pos, valor }) {
+    dizer(`${quem} arrematou ${CASAS[pos].nome} por ${reais(valor)}`); $(`[data-casa="${pos}"] .dono`).style.setProperty('--d', CORES[quem]);
+    await mostrarCartao(`<h3>Vendido!</h3>${retrato(CASAS[pos])}<p class="arremate" style="${pinta(quem)}">${boneco(quem)}<span><b>${quem === eu ? 'Você' : quem}</b> arrematou<br>${esc(CASAS[pos].nome)}</span></p><strong class="martelo">${reais(valor)}</strong>`, cor(CASAS[pos]), 3200);
+  },
+  async semLance({ pos }) { dizer(`Ninguém quis ${CASAS[pos].nome}`); await mostrarCartao(`<h3>Sem lances</h3>${retrato(CASAS[pos])}<p><b>${esc(CASAS[pos].nome)}</b><br>continua à venda</p>`, cor(CASAS[pos]), 1600); },
+  async emprestimo({ quem, valor }) { dizer(`${quem === eu ? 'Você' : quem} pegou ${reais(valor)} no Banco`); await espera(700); },
+  async tempo({ quem, fase }) { const fez = { comprar: 'a compra vai a leilão', carta: 'a carta vira sozinha' }[fase] ?? 'a vez passou'; dizer(`Tempo esgotado: ${fez}`); if (quem === eu) avisar(`Seu tempo acabou: ${fez}.`); await espera(900); },
   carta: virarCarta,
   async obra({ quem, pos, casas, parada }) {
     dizer(`${quem} mexeu nas obras de ${CASAS[pos].nome}`); pintarObras(pos, casas);
@@ -794,6 +848,12 @@ function saldo(n, v, ms = 0) {
   };
   requestAnimationFrame(quadro);
 }
+// Imposto do 9 Dedos: o cobrador aparece e as notas caem na mão dele.
+async function cobrarImposto({ de, valor }) {
+  dizer(`${de} pagou o ${CASAS[4].nome}`); efeito('moeda', valor);
+  const notas = Array.from({ length: 7 }, (_, i) => `<i style="--n:${i}"></i>`).join('');
+  await mostrarCartao(`<h3>${CASAS[4].nome}</h3><div class="imposto">${COBRADOR}${notas}</div><p><b>${de === eu ? 'Você' : de}</b> pagou</p><strong class="martelo">${reais(valor)}</strong>`, '--g:#d81f26;--gl:#fff', 3000);
+}
 /* ---------- proposta voando ---------- */
 // No tabuleiro, o bilhete sai de um placar e chega no outro. No celular, só quem está na conversa vê: sobe ao mandar, desce ao receber.
 const centro = () => (modo() === 'mesa' && comLateral() ? meio($('#tabuleiro')) : [innerWidth / 2, Math.min(innerHeight * 0.42, 340)]);
@@ -821,7 +881,8 @@ async function cairProposta({ quem, de, para }) {
   el.remove();
 }
 // Aceitou: o que cada um dá cruza a tela e a mão fecha no meio.
-async function fecharTroca({ quem, para, dou, quero }) {
+async function fecharTroca({ quem, para, dou, quero, abate, devedor, resta }) {
+  if (abate && [quem, para].includes(eu)) avisar(resta ? `${reais(abate)} da dívida de ${devedor} pagos. Restam ${reais(resta)}.` : `Dívida de ${devedor} paga!`);
   dizer(`${quem} e ${para} fecharam negócio`); if (!naTroca(quem, para) || !dou) return espera(800);
   const c = centro(); const largo = Math.min(modo() === 'mesa' && comLateral() ? 250 : innerWidth * 0.3, 250);
   const [maos, m] = bilhete(`<img src="cenas/maos.webp" alt=""><b>Negócio fechado!</b>`, 'fechado');
@@ -931,10 +992,11 @@ const CONTROLE = {
   async carta(ev) { if (ev.quem === eu) return ANIMA.carta(ev); dizer(`${ev.quem} tirou ${ev.sorte ? 'sorte' : 'azar'}: ${ev.texto}`); await espera(4000); },
 };
 // O tabuleiro toca tudo; o celular só o que acontece com o dono dele.
-const SONS = { dados: 'dados', detido: 'detido', compra: 'compra', carta: 'carta', troca: 'troca', proposta: 'troca', recusou: 'recusa', falencia: 'falencia', vitoria: 'vitoria', solto: 'vez' };
-function animar(ev) {
+const SONS = { dados: 'dados', detido: 'detido', compra: 'compra', carta: 'carta', troca: 'troca', proposta: 'troca', recusou: 'recusa', falencia: 'falencia', vitoria: 'vitoria', solto: 'vez', leilao: 'martelo', arrematou: 'martelo', emprestimo: 'moeda' };
+async function animar(ev) {
+  if (ev.t === 'dinheiro' && ev.evs[0].motivo === CASAS[4].nome && !ev.evs[0].para) await cobrarImposto(ev.evs[0]);
   if (ev.t === 'dinheiro') return (modo() === 'mesa' ? ANIMA : CONTROLE).dinheiro(ev.evs);
-  if (modo() === 'mesa' || ev.t === 'vitoria' || [ev.quem, ev.de, ev.para].includes(eu)) {
+  if (modo() === 'mesa' || ['vitoria', 'leilao', 'arrematou'].includes(ev.t) || [ev.quem, ev.de, ev.para].includes(eu)) {
     const nome = ev.t === 'obra' ? (ev.casas === 5 ? 'hotel' : 'obra') : SONS[ev.t];
     if (nome) efeito(nome);
   }
