@@ -2,6 +2,8 @@
 export const NOMES = ['Miguel', 'Bruno', 'Carol', 'Douglas', 'Maressa', 'Daniel', 'Geovana'];
 export const ADMIN = 'Miguel';
 export const REGRAS = { saldoInicial: 25000, bonus: 2000, fianca: 500, detencao: 10, pecas: 80 };
+// Quem terminou a jogada tem este tempo para passar a vez; depois, o servidor passa.
+export const LIMITE_VEZ = 60_000;
 
 export const GRUPOS = {
   telha: { nome: 'Becos', obra: 500 },

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 import { iniciar } from '../src/servidor.js';
 import { CASAS, NOMES, GRUPOS, LINHAS } from '../docs/tabuleiro.js';
 import { doGrupo, valorHipoteca } from '../docs/motor.js';
@@ -149,6 +150,23 @@ test('emotes: chegam a todos, só os da lista, com intervalo por nome em todos o
   await ate(() => g.Bruno.reacoes.length === 2, 'os dois emotes chegarem'); assert.equal(g.Bruno.reacoes[0].de, 'Carol'); assert.deepEqual(g.Bruno.reacoes[1], { de: 'Bruno', para: null, emote: '👏' });
   a.agora += 6001; assert.equal((await r(outro, '🔥')).status, 200);
   g.Bruno.desligar();
+});
+
+test('vez: passa sozinha 1 minuto depois da jogada, recomeça quando a mesa muda e não corre com dívida ou pausa', async (t) => {
+  const a = await ambiente(t); const g = await a.grupo(['Miguel', 'Carol']); await g.Miguel.admin('criar', { participantes: ['Miguel', 'Carol'] }); await g.Miguel.admin('iniciar');
+  const db = new DatabaseSync(a.banco);
+  const por = (x) => { const e = JSON.parse(db.prepare('SELECT estado FROM partida').get().estado); Object.assign(e, { vez: 0, fase: 'fim', dividas: [], versao: e.versao + 1 }, x); db.prepare('UPDATE partida SET estado = ?').run(JSON.stringify(e)); return e; };
+  const espera = () => new Promise((r) => setTimeout(r, 1200)); const ver = () => g.Miguel.estado();
+  let e = por({}); await a.reiniciar(); const dono = e.jogadores[0].nome; const outro = e.jogadores[1].nome;
+  assert.equal((await g.Miguel.pedir('/api/estado')).passaEm, 60000);
+  a.agora += 59000; await espera(); assert.equal((await ver()).vez, 0);
+  // Uma troca proposta muda a mesa e recomeça o tempo.
+  e.props[1] = { dono, casas: 0, hipotecada: false }; por({ props: e.props }); await g[dono].jogar('proporTroca', { para: outro, dou: { dinheiro: 0, cartas: 0, props: [1] }, quero: { dinheiro: 10, cartas: 0, props: [] } });
+  a.agora += 59000; await espera(); assert.equal((await ver()).vez, 0);
+  a.agora += 1001; await espera(); e = await ver(); assert.deepEqual([e.vez, e.fase], [1, 'rolar']); assert.equal((await g.Miguel.pedir('/api/estado')).passaEm, null);
+  a.agora += 600000; await espera(); assert.equal((await ver()).versao, e.versao);
+  for (const x of [{ dividas: [{ de: dono, para: null, valor: 5, motivo: 'x' }] }, { status: 'pausada' }]) { por(x); await a.reiniciar(); a.agora += 600000; await espera(); assert.equal((await ver()).vez, 0); }
+  db.close();
 });
 
 test('banco antigo: quem já tinha entrado continua dentro, e desconectado não volta', async (t) => {

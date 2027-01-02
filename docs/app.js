@@ -1,7 +1,7 @@
-import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE } from './tabuleiro.js?v=20270101j';
-import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra } from './motor.js?v=20270101j';
-import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20270101j';
-import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101j';
+import { CASAS, GRUPOS, NOMES, ADMIN, LINHAS, REGRAS, EMOTES, PAUSA_EMOTE } from './tabuleiro.js?v=20270101k';
+import { calcularAluguel, taxaAtual, doGrupo, patrimonio, valorHipoteca, custoQuitar, temObra } from './motor.js?v=20270101k';
+import { ilustrar, cena, construcao, simbolo, nivel } from './arte.js?v=20270101k';
+import { efeito, gosto, mudar, musicaLigada, prepararSom, acertar } from './som.js?v=20270101k';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -186,7 +186,24 @@ function abrirJogo(nome) {
 }
 
 /* ---------- estado e fila de animações ---------- */
+let passaAte = null;
+function contarVez() {
+  const s = passaAte && Math.ceil((passaAte - Date.now()) / 1000);
+  for (const el of document.querySelectorAll('.passa-em')) { el.textContent = s > 0 ? `Passa sozinha em ${s} s` : ''; el.classList.toggle('acabando', s > 0 && s <= 10); }
+}
+setInterval(contarVez, 500);
+// Versão nova publicada: recarrega sozinho, sem interromper animação, janela aberta ou toque.
+const VERSAO = new URL(import.meta.url).searchParams.get('v');
+async function conferirVersao() {
+  if (document.hidden || !VERSAO) return;
+  const nova = await fetch(`index.html?t=${Date.now()}`, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((t) => /app\.js\?v=(\w+)/.exec(t)?.[1]).catch(() => null);
+  if (!nova || nova === VERSAO || sessionStorage.getItem('recarregou') === nova) return;
+  while (animando || enviando || apertado || $('#janela').open || document.hidden) await espera(1000);
+  sessionStorage.setItem('recarregou', nova); location.replace(`${location.pathname}?v=${nova}`);
+}
+setInterval(conferirVersao, 60000); document.addEventListener('visibilitychange', conferirVersao);
 function receber(p) {
+  passaAte = typeof p.passaEm === 'number' ? Date.now() + p.passaEm : null;
   if (servidor && p.enderecos?.length) {
     guardar(p.enderecos);
     // O endereço em uso saiu da lista: passa para o outro sem esperar a conexão cair.
@@ -389,7 +406,7 @@ function pintarAcoes() {
   const caixa = $('#acoes');
   const [frase, html] = situacao();
   if (!animando) dizer(frase);
-  por(caixa, html); caixa.hidden = !html; pintarCarta(); pintarJanela();
+  por(caixa, html); caixa.hidden = !html; contarVez(); pintarCarta(); pintarJanela();
   if (chegouTroca && !animando) { chegouTroca = false; const p = caixa.querySelector('.proposta'); if (p && !poucoMovimento.matches) tocar(p, [{ opacity: 0, transform: 'translateY(-26px) scale(.94)' }, { opacity: 1, transform: 'translateY(6px) scale(1.02)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE_OUT }).then((a) => a.cancel()); }
   chamarLateral();
 }
@@ -440,7 +457,7 @@ function situacao() {
     }
     return [e.duplas ? 'Deu dupla! Jogue de novo.' : 'É a sua vez!', `${trocas}${botaoMelhorar()}${b({ tipo: 'rolar' }, 'Rolar os dados', { classe: 'principal rolar' })}${obras}${trocar}`];
   }
-  return [podeMelhorar() ? `${casa.nome} é sua! Quer melhorar?` : 'Construa, troque ou passe a vez.', `${trocas}${botaoMelhorar()}${b({ tipo: 'encerrarVez' }, 'Passar a vez', { classe: 'principal' })}${obras}${trocar}`];
+  return [podeMelhorar() ? `${casa.nome} é sua! Quer melhorar?` : 'Construa, troque ou passe a vez.', `${trocas}${botaoMelhorar()}${b({ tipo: 'encerrarVez' }, '<span>Passar a vez</span><small class="passa-em"></small>', { classe: 'principal' })}${obras}${trocar}`];
 }
 /* ---------- janelas ---------- */
 function abrir(html, marca = {}) {

@@ -5,7 +5,7 @@ import { createGzip, constants } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { abrir, transacao } from './banco.js';
 import { jogar, administrar, Recusa, SEM_VERSAO } from '../docs/motor.js';
-import { NOMES, ADMIN, EMOTES, PAUSA_EMOTE } from '../docs/tabuleiro.js';
+import { NOMES, ADMIN, EMOTES, PAUSA_EMOTE, LIMITE_VEZ } from '../docs/tabuleiro.js';
 
 // O site é estático e mora em docs/, para o GitHub Pages. Este servidor também o entrega, para rodar no próprio PC.
 const PAGINA = 'https://maniaadesivosltda.github.io';
@@ -42,11 +42,19 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
   let enderecos = [];
   const ultimoEmote = new Map();
 
+  // O relógio recomeça a cada mudança na mesa. Com dívida em aberto ou pausa, não corre.
+  let prazo = null;
+  const marcarPrazo = (e) => {
+    if (e?.status !== 'ativa' || e.fase !== 'fim' || e.dividas.length) prazo = null;
+    else if (prazo?.partida !== e.partida || prazo.versao !== e.versao) prazo = { partida: e.partida, versao: e.versao, ate: relogio() + LIMITE_VEZ };
+  };
+  marcarPrazo(ler());
+
   const pacote = (estado, eventos = []) => {
     // A ordem das cartas fica só no servidor.
     const { baralhos, ...publico } = estado ?? {};
     return {
-      agora: relogio(), eventos, enderecos, estado: estado ? publico : null,
+      agora: relogio(), passaEm: prazo ? Math.max(0, prazo.ate - relogio()) : null, eventos, enderecos, estado: estado ? publico : null,
       ocupados: q.ocupados.all().map((x) => x.nome),
       online: [...new Set([...conexoes].map((c) => c.nome))],
     };
@@ -57,7 +65,8 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
   };
   const avisar = (eventos) => {
     conferir();
-    const p = pacote(ler(), eventos);
+    const estado = ler(); marcarPrazo(estado);
+    const p = pacote(estado, eventos);
     for (const c of conexoes) enviar(c, 'estado', p);
   };
   const salvar = ({ estado, eventos }) => {
@@ -199,9 +208,22 @@ export function iniciar({ porta = 3000, host = '127.0.0.1', banco, rng = (n) => 
     });
   });
 
+  const passarVencida = () => {
+    if (!prazo || relogio() < prazo.ate) return;
+    const { partida, versao } = prazo; prazo = null;
+    const eventos = transacao(db, () => {
+      const e = ler();
+      if (e?.partida !== partida || e.versao !== versao) return [];
+      log(`${e.jogadores[e.vez].nome}: a vez passou por tempo`);
+      return salvar(jogar(e, e.jogadores[e.vez].nome, { tipo: 'encerrarVez' }, ctx()));
+    });
+    avisar(eventos);
+  };
+
   let batida = 0;
   const timer = setInterval(() => {
     try {
+      passarVencida();
       if (++batida % 10 === 0) { conferir(); for (const c of conexoes) enviar(c, 'ping', {}); }
     } catch (erro) { console.error(erro); }
   }, 500);

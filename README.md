@@ -89,6 +89,7 @@ Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preço
 - Quem deve pode vender obras pela metade, hipotecar, negociar ou vender a propriedade ao banco pelo preço do tabuleiro.
 - Não vale dar nem emprestar dinheiro: troca com dinheiro precisa de propriedade ou carta em volta.
 - Falência: o credor fica com o dinheiro e as propriedades livres; as hipotecadas voltam ao banco, que repassa o que ainda valem. Se a dívida é com o banco, tudo volta a ficar vago.
+- **Limite da vez:** quem já jogou tem 1 minuto para passar a vez; depois o servidor passa (`LIMITE_VEZ` em `tabuleiro.js`). O tempo recomeça quando algo muda na mesa e não corre com dívida em aberto nem em pausa. Rolar, comprar e virar carta não têm limite.
 - **Reagir** manda um emote animado para todos ou para uma pessoa. O servidor aceita um a cada 6 segundos por nome (`EMOTES` e `PAUSA_EMOTE` em `tabuleiro.js`).
 - A cor da propriedade indica o aluguel, do mais barato ao mais caro: azul-claro, azul, verde-água, verde, amarelo, laranja, vermelho e preto.
 - Cada cor tem um símbolo, e cada casa do tabuleiro mostra o dono (cor e iniciais) e o nível da obra (1 a 4, ou H de hotel).
@@ -103,4 +104,4 @@ Seguem o manual do Super Banco Imobiliário (o da maquininha), com nomes, preço
 - `src/servidor.js`: sessões, permissões, transações e tempo real. Usa o mesmo `motor.js` e é ele que decide tudo.
 - Cada aparelho cria uma chave aleatória, guardada só nele. O servidor guarda apenas o resumo dela.
 - Quem prefere menos movimento no sistema vê só transições suaves.
-- Ao mudar algo em `docs/`, troque o `?v=` em `index.html` e no começo de `app.js`: assim todo mundo recebe a versão nova sem limpar o cache.
+- Ao mudar algo em `docs/`, troque o `?v=` em `index.html` e no começo de `app.js`: assim todo mundo recebe a versão nova sem limpar o cache. A página aberta confere a cada minuto e recarrega sozinha.
